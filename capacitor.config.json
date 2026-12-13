@@ -1,0 +1,6 @@
+{
+  "appId": "com.aerolmanage.air",
+  "appName": "AerolManage Air",
+  "webDir": "www",
+  "android": { "backgroundColor": "#081329" }
+}

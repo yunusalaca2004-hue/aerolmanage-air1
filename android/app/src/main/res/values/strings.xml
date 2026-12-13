@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">AerolManage Air</string>
+    <string name="title_activity_main">AerolManage Air</string>
+    <string name="package_name">com.aerolmanage.air</string>
+    <string name="custom_url_scheme">com.aerolmanage.air</string>
+</resources>

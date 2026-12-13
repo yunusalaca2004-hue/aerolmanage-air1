@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>AerolManage Air</title>
+<link href="fonts.css" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#081329;--panel:#0f2147;--card:#132a57;--line:#21407a;--ink:#eef4ff;--mute:#9db1d6;--acc:#2fd6c3;--warn:#ffc845;--bad:#ff6b6b;--good:#5be38a;--land:#173468;--sea:#0a1838}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 14px;background:var(--acc);color:#04231f;font-weight:600}
+button:disabled{background:#2a3d63;color:#7f93ba;cursor:not-allowed}
+button:focus-visible,select:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
+.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+h1,h2,h3{font-family:"Exo 2",Rubik,sans-serif;margin:0;line-height:1.1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{max-width:620px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;background:var(--bg)}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 12px 8px;border-bottom:1px solid var(--line)}
+.hrow{display:flex;align-items:center;gap:8px}
+.brand{font-family:"Exo 2";font-weight:800;font-size:20px;flex:1}
+.brand span{color:var(--acc)}
+.lvl{font-size:12px;color:var(--mute);font-family:Rubik;font-weight:500;margin-left:6px}
+.hrow button{min-height:40px;padding:0 12px;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.stats div{background:var(--panel);border-radius:10px;padding:5px 8px}
+.stats small{display:block;color:var(--mute);font-size:11px}
+.stats b{font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#cash.neg{color:var(--bad)}
+.repbar{height:4px;background:#22365f;border-radius:2px;margin-top:3px;overflow:hidden}
+.repbar i{display:block;height:100%;background:var(--acc)}
+</style>
+<div id="app">
+<header>
+  <div class="hrow">
+    <div class="brand">AerolManage <span>Air</span><span class="lvl" id="lvl">Seviye 1</span></div>
+    <button id="spd" class="ghost" data-act="speed" aria-label="Oyun hızı">1×</button>
+    <button class="ghost" data-act="menu">Menü</button>
+  </div>
+  <div class="stats">
+    <div><small>Kasa</small><b id="cash">$0</b></div>
+    <div><small>İtibar</small><b id="rep">50</b><div class="repbar"><i id="repi" style="width:50%"></i></div></div>
+    <div><small>Yolcu</small><b id="pax">0</b></div>
+    <div><small id="day">Gün 1</small><b id="clock">06:00</b></div>
+  </div>
+</header>
+
+<style>
+#mapwrap{position:relative;background:var(--sea);border-bottom:1px solid var(--line);height:clamp(250px,46vh,480px);overflow:hidden}
+#map{display:block;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none}
+#land{fill:var(--land);stroke:#2c5094;stroke-width:.6;fill-rule:evenodd;vector-effect:non-scaling-stroke}
+#borders{fill:none;stroke:#2c5094;stroke-width:.5;opacity:.75;vector-effect:non-scaling-stroke}
+.rt{fill:none;stroke:var(--acc);stroke-width:1.2;stroke-dasharray:4 3;opacity:.6;vector-effect:non-scaling-stroke}
+.rt.i{stroke:#8fb3ff}
+.cdot{fill:#c8d6f2}.cdot.i{fill:#8fb3ff}
+.cbase{fill:var(--warn)}
+.cring{fill:none;stroke:var(--warn)}
+.cname{fill:#b9c9ea;pointer-events:none;font-family:Rubik;paint-order:stroke;stroke:#0a1838;stroke-width:.25em}
+.cname.b{fill:#fff;font-weight:600}
+.hit{fill:transparent;cursor:pointer}
+.sel-c{fill:none;stroke:#fff;stroke-dasharray:2 1.5}
+.pl{fill:#fff;stroke:#081329;stroke-width:.25}
+#mapctl{position:absolute;top:8px;right:8px;display:grid;gap:6px}
+#mapctl button{min-height:38px;min-width:38px;padding:0 10px;font-size:13px;background:rgba(15,33,71,.92);color:var(--ink);border:1px solid var(--line)}
+#maphint{position:absolute;left:10px;top:8px;font-size:12px;color:#7f93ba;pointer-events:none}
+#cityCard{position:absolute;left:8px;right:8px;bottom:8px;background:rgba(15,33,71,.97);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+#cityCard h3{font-size:17px}
+#cityCard .mut{font-size:13px}
+#cityCard .btns{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+#cityCard .x{position:absolute;top:4px;right:4px;min-height:36px;background:transparent;color:var(--mute);font-size:18px}
+.dem{height:6px;background:#22365f;border-radius:3px;margin:6px 0 2px;overflow:hidden}
+.dem i{display:block;height:100%;background:var(--acc)}
+#feed{padding:6px 12px;min-height:66px;border-bottom:1px solid var(--line);font-size:13px;color:var(--mute)}
+#feed div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#feed div:first-child{color:var(--ink)}
+.g{color:var(--good)}.r{color:var(--bad)}.y{color:var(--warn)}
+</style>
+<div id="mapwrap">
+  <svg id="map" role="img" aria-label="Dünya haritası, şehirler, hatlar ve uçaklar">
+    <path id="land"></path>
+    <path id="borders"></path>
+    <g id="routesG"></g>
+    <g id="citiesG"></g>
+    <g id="planesG"></g>
+  </svg>
+  <div id="maphint">Sürükle · iki parmakla yakınlaştır</div>
+  <div id="mapctl">
+    <button data-act="zin" aria-label="Yakınlaştır">+</button>
+    <button data-act="zout" aria-label="Uzaklaştır">−</button>
+    <button data-act="vtr">Türkiye</button>
+    <button data-act="vworld">Dünya</button>
+  </div>
+  <div id="cityCard" hidden></div>
+</div>
+<div id="feed" aria-live="polite"></div>
+
+<style>
+nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:8px 10px;background:var(--bg)}
+nav button{background:var(--panel);color:var(--mute);font-weight:500;padding:0 2px;font-size:13px}
+nav button[aria-selected=true]{background:var(--acc);color:#04231f;font-weight:600}
+#panel{padding:4px 10px calc(40px + env(safe-area-inset-bottom));display:grid;gap:10px}
+.card{background:var(--card);border-radius:14px;padding:12px;border:1px solid var(--line)}
+.card h2{font-size:18px;margin-bottom:6px}
+.sec{font-family:"Exo 2";font-weight:600;font-size:15px;color:var(--mute);margin:8px 2px 0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.mut{color:var(--mute)}
+.st{font-size:13px;color:var(--mute);margin:2px 0 8px}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+select{width:100%;min-height:44px;font-size:16px;background:#0b1a3a;border:1px solid var(--line);border-radius:10px;padding:0 10px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:8px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:8px 0}
+.seg button{min-height:40px;background:#0b1a3a;color:var(--mute);border:1px solid var(--line);font-weight:500;font-size:13px;padding:0 4px}
+.seg button[aria-pressed=true]{background:var(--acc);color:#04231f;border-color:var(--acc);font-weight:600}
+.pips{display:flex;gap:4px;margin:6px 0 10px}
+.pips i{flex:1;height:6px;border-radius:3px;background:#22365f}
+.pips i.on{background:var(--acc)}
+.prog{height:8px;background:#22365f;border-radius:4px;overflow:hidden;margin-top:6px}
+.prog i{display:block;height:100%;background:var(--acc)}
+.done{opacity:.6}
+.tag{font-size:12px;padding:2px 8px;border-radius:20px;background:#22365f;color:var(--mute)}
+.tag.ok{background:rgba(91,227,138,.15);color:var(--good)}
+.tag.w{background:rgba(143,179,255,.16);color:#8fb3ff}
+.small{min-height:36px;font-size:13px;padding:0 10px}
+.spec{font-size:13px;color:var(--mute);margin:2px 0 8px}
+.price{font-family:"Exo 2";font-weight:800;font-size:18px}
+.btn2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kpi div{background:#0b1a3a;border-radius:10px;padding:8px}
+.kpi small{display:block;color:var(--mute);font-size:12px}
+.kpi b{font-family:"Exo 2";font-size:18px}
+.bars{display:grid;gap:6px;margin-top:6px}
+.bar{display:grid;grid-template-columns:52px minmax(0,1fr) 64px;gap:8px;align-items:center;font-size:13px}
+.bar .t{height:14px;background:#0b1a3a;border-radius:4px;position:relative;overflow:hidden}
+.bar .t i{position:absolute;top:0;bottom:0;border-radius:4px}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+</style>
+<nav role="tablist">
+  <button role="tab" data-act="tab" data-tab="fleet" aria-selected="true">Filo</button>
+  <button role="tab" data-act="tab" data-tab="routes" aria-selected="false">Hatlar</button>
+  <button role="tab" data-act="tab" data-tab="units" aria-selected="false">Birimler</button>
+  <button role="tab" data-act="tab" data-tab="missions" aria-selected="false">Görevler</button>
+  <button role="tab" data-act="tab" data-tab="report" aria-selected="false">Rapor</button>
+</nav>
+<main id="panel"></main>
+</div>
+
+<style>
+#modal{position:fixed;inset:0;z-index:20;background:rgba(3,9,22,.78);display:flex;align-items:center;justify-content:center;padding:16px}
+#modal[hidden]{display:none}
+.mc{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;max-width:440px;width:100%;max-height:90vh;overflow:auto}
+.mc h2{font-size:24px;margin-bottom:8px}
+.mc p{margin:0 0 10px}
+.kicker{color:var(--warn);font-size:13px;font-weight:600;margin-bottom:4px}
+.opt{display:block;width:100%;text-align:left;padding:10px 14px;margin-top:8px;min-height:56px}
+.opt small{display:block;font-weight:400;font-size:13px;opacity:.85}
+.opt.alt{background:#1c3366;color:var(--ink)}
+.fact{margin-top:14px;padding:10px 12px;border-radius:12px;background:#0b1a3a;font-size:13px;color:var(--mute)}
+.fact b{color:var(--acc)}
+.steps{margin:6px 0 14px;padding-left:20px}
+.steps li{margin-bottom:6px}
+#toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:30;background:var(--good);color:#06240f;font-weight:600;padding:10px 16px;border-radius:12px;max-width:92vw;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+#toast[hidden]{display:none}
+</style>
+<div id="modal" hidden><div class="mc" id="mc"></div></div>
+<div id="toast" hidden></div>
+
+<script>
+{
+/* ---------- data ---------- */
+const CITIES=[
+ {id:'IST',n:'İstanbul',lat:41.26,lon:28.74,d:1,tr:1,k:'Avrupa'},
+ {id:'ANK',n:'Ankara',lat:40.13,lon:32.99,d:.9,tr:1,k:'Asya'},
+ {id:'IZM',n:'İzmir',lat:38.29,lon:27.16,d:.85,tr:1,k:'Asya'},
+ {id:'AYT',n:'Antalya',lat:36.9,lon:30.8,d:.9,tr:1,k:'Asya'},
+ {id:'DIY',n:'Diyarbakır',lat:37.89,lon:40.2,d:.7,tr:1,k:'Asya'},
+ {id:'TZX',n:'Trabzon',lat:40.99,lon:39.79,d:.75,tr:1,k:'Asya'},
+ {id:'ERZ',n:'Erzurum',lat:39.96,lon:41.17,d:.6,tr:1,k:'Asya'},
+ {id:'VAN',n:'Van',lat:38.47,lon:43.33,d:.7,tr:1,k:'Asya'},
+ {id:'GZT',n:'Gaziantep',lat:36.95,lon:37.48,d:.75,tr:1,k:'Asya'},
+ {id:'ADA',n:'Adana',lat:36.98,lon:35.28,d:.8,tr:1,k:'Asya'},
+ {id:'ASR',n:'Kayseri',lat:38.77,lon:35.5,d:.65,tr:1,k:'Asya'},
+ {id:'SZF',n:'Samsun',lat:41.25,lon:36.57,d:.65,tr:1,k:'Asya'},
+ {id:'BJV',n:'Bodrum',lat:37.25,lon:27.66,d:.75,tr:1,k:'Asya'},
+ {id:'DLM',n:'Dalaman',lat:36.71,lon:28.79,d:.7,tr:1,k:'Asya'},
+ {id:'HTY',n:'Hatay',lat:36.36,lon:36.28,d:.65,tr:1,k:'Asya'},
+ {id:'KYA',n:'Konya',lat:37.98,lon:32.56,d:.6,tr:1,k:'Asya'},
+ {id:'MLX',n:'Malatya',lat:38.43,lon:38.09,d:.6,tr:1,k:'Asya'},
+ {id:'GNY',n:'Şanlıurfa',lat:37.45,lon:38.9,d:.65,tr:1,k:'Asya'},
+ {id:'LHR',n:'Londra',lat:51.47,lon:-.45,d:.95,k:'Avrupa'},
+ {id:'CDG',n:'Paris',lat:49.0,lon:2.55,d:.9,k:'Avrupa'},
+ {id:'FRA',n:'Frankfurt',lat:50.03,lon:8.57,d:.9,k:'Avrupa'},
+ {id:'AMS',n:'Amsterdam',lat:52.31,lon:4.76,d:.85,k:'Avrupa'},
+ {id:'BER',n:'Berlin',lat:52.36,lon:13.5,d:.85,k:'Avrupa'},
+ {id:'FCO',n:'Roma',lat:41.8,lon:12.25,d:.85,k:'Avrupa'},
+ {id:'MAD',n:'Madrid',lat:40.47,lon:-3.56,d:.8,k:'Avrupa'},
+ {id:'SVO',n:'Moskova',lat:55.97,lon:37.41,d:.85,k:'Avrupa'},
+ {id:'TBS',n:'Tiflis',lat:41.67,lon:44.95,d:.65,k:'Asya'},
+ {id:'GYD',n:'Bakü',lat:40.47,lon:50.05,d:.7,k:'Asya'},
+ {id:'EBL',n:'Erbil',lat:36.24,lon:43.96,d:.7,k:'Asya'},
+ {id:'IKA',n:'Tahran',lat:35.42,lon:51.15,d:.7,k:'Asya'},
+ {id:'DXB',n:'Dubai',lat:25.25,lon:55.36,d:.95,k:'Asya'},
+ {id:'DOH',n:'Doha',lat:25.27,lon:51.61,d:.8,k:'Asya'},
+ {id:'RUH',n:'Riyad',lat:24.96,lon:46.7,d:.75,k:'Asya'},
+ {id:'JED',n:'Cidde',lat:21.68,lon:39.16,d:.85,k:'Asya'},
+ {id:'CAI',n:'Kahire',lat:30.12,lon:31.41,d:.8,k:'Afrika'},
+ {id:'LOS',n:'Lagos',lat:6.58,lon:3.32,d:.7,k:'Afrika'},
+ {id:'NBO',n:'Nairobi',lat:-1.32,lon:36.93,d:.65,k:'Afrika'},
+ {id:'JNB',n:'Johannesburg',lat:-26.13,lon:28.24,d:.7,k:'Afrika'},
+ {id:'DEL',n:'Delhi',lat:28.56,lon:77.1,d:.8,k:'Asya'},
+ {id:'BKK',n:'Bangkok',lat:13.69,lon:100.75,d:.85,k:'Asya'},
+ {id:'SIN',n:'Singapur',lat:1.36,lon:103.99,d:.85,k:'Asya'},
+ {id:'PEK',n:'Pekin',lat:40.08,lon:116.58,d:.85,k:'Asya'},
+ {id:'ICN',n:'Seul',lat:37.46,lon:126.44,d:.8,k:'Asya'},
+ {id:'NRT',n:'Tokyo',lat:35.77,lon:140.39,d:.9,k:'Asya'},
+ {id:'SYD',n:'Sidney',lat:-33.95,lon:151.18,d:.8,k:'Okyanusya'},
+ {id:'JFK',n:'New York',lat:40.64,lon:-73.78,d:1,k:'Kuzey Amerika'},
+ {id:'YYZ',n:'Toronto',lat:43.68,lon:-79.63,d:.75,k:'Kuzey Amerika'},
+ {id:'LAX',n:'Los Angeles',lat:33.94,lon:-118.41,d:.85,k:'Kuzey Amerika'},
+ {id:'GRU',n:'São Paulo',lat:-23.43,lon:-46.47,d:.75,k:'Güney Amerika'}
+];
+const COLD=['ERZ','VAN','TZX','ASR','KYA','SZF','MLX','DIY','ANK','SVO','BER','TBS','YYZ','PEK','ICN'];
+const EUROPE=['LHR','CDG','FRA','AMS','BER','FCO','MAD','SVO'];
+const CM={};CITIES.forEach(c=>CM[c.id]=c);
+const TYPES={
+ atr:{n:'ATR 72-600',seats:70,spd:510,rng:1500,price:250000,fuel:3,lvl:1},
+ a220:{n:'Airbus A220-300',seats:140,spd:830,rng:6000,price:550000,fuel:5,lvl:2},
+ a320:{n:'Airbus A320neo',seats:180,spd:830,rng:6000,price:850000,fuel:6.5,lvl:3},
+ a321:{n:'Airbus A321neo',seats:220,spd:830,rng:7000,price:1200000,fuel:7.5,lvl:4},
+ xlr:{n:'Airbus A321XLR',seats:200,spd:830,rng:8700,price:1600000,fuel:7.8,lvl:5},
+ a339:{n:'Airbus A330-900',seats:287,spd:870,rng:13000,price:2600000,fuel:12,lvl:6,w:1},
+ b789:{n:'Boeing 787-9',seats:296,spd:900,rng:14000,price:3200000,fuel:11.5,lvl:7,w:1},
+ a35k:{n:'Airbus A350-1000',seats:350,spd:910,rng:16000,price:4200000,fuel:13.5,lvl:8,w:1}
+};
+const UNITS=[
+ {k:'sa',n:'Sistem Analiz',e:'Yakıt gideri seviye başına %6 azalır.'},
+ {k:'dm',n:'Dijital Medya ve Tasarım',e:'Yolcu talebi seviye başına %5 artar.'},
+ {k:'ik',n:'İnsan Kaynakları',e:'Yer süresi %8 kısalır, ekip gideri %5 azalır.'},
+ {k:'il',n:'İletişim',e:'İtibar kazancı %25 artar, olaylardaki itibar kaybı %15 azalır.'},
+ {k:'gg',n:'Gelişim ve Gelecek',e:'Görev ödülleri seviye başına %20 artar.'}
+];
+const LVL=[0,5000,20000,60000,120000,250000,450000,700000];
+const PRICE={0.8:{n:'Ekonomik',e:1.18},1:{n:'Normal',e:1},1.3:{n:'Premium',e:.72}};
+const conts=()=>new Set(served().map(c=>CM[c].k)).size;
+const MISSIONS=[
+ {id:'p1k',t:'1.000 yolcu taşı',g:()=>S.pax,n:1000,r:20000},
+ {id:'r3',t:'3 hat aç',g:()=>S.routes.length,n:3,r:30000},
+ {id:'f3',t:'3 uçaklık filo kur',g:()=>S.planes.length,n:3,r:50000},
+ {id:'b2',t:'İkinci üssü aç',g:()=>S.bases.length,n:2,r:60000},
+ {id:'intl1',t:'İlk dış hattını aç',g:()=>S.routes.filter(r=>intl(r.a,r.b)).length,n:1,r:80000},
+ {id:'rep75',t:"İtibarı 75'e çıkar",g:()=>S.rep,n:75,r:75000},
+ {id:'p25k',t:'25.000 yolcu taşı',g:()=>S.pax,n:25000,r:150000},
+ {id:'wide',t:'İlk geniş gövdeli uçağını al',g:()=>S.planes.filter(p=>TYPES[p.type].w).length,n:1,r:150000},
+ {id:'u2',t:'Tüm birimleri Seviye 2 yap',g:()=>Math.min(...Object.values(S.units)),n:2,r:120000},
+ {id:'cont3',t:'3 kıtaya uç',g:conts,n:3,r:250000},
+ {id:'r10',t:'10 hat aç',g:()=>S.routes.length,n:10,r:200000},
+ {id:'p100k',t:'100.000 yolcu taşı',g:()=>S.pax,n:100000,r:400000},
+ {id:'cont5',t:'5 kıtaya uç',g:conts,n:5,r:600000},
+ {id:'p1m',t:'1 milyon yolcu taşı',g:()=>S.pax,n:1e6,r:1000000},
+ {id:'cash5m',t:'Kasada $5M biriktir',g:()=>S.cash,n:5e6,r:0,title:'Havayolu Patronu'}
+];
+const OLD_M=['p1k','r3','f3','b2','rep75','p25k','u2','r10','p100k','cash5m'];
+const QUIZ=[
+ {q:'Uçaklar genellikle neden rüzgâra karşı kalkış yapar?',a:['Daha kısa mesafede kalkış hızına ulaşmak için','Yakıt deposunu soğutmak için','Yolcuların daha az sallanması için'],f:'Karşıdan esen rüzgâr, kanat üzerindeki hava akışını hızlandırır; uçak daha kısa pist mesafesinde havalanır.'},
+ {q:'Uçaklardaki “kara kutu” aslında hangi renktedir?',a:['Turuncu','Siyah','Kırmızı'],f:'Uçuş veri ve ses kayıt cihazları, kazadan sonra kolay bulunsun diye parlak turuncuya boyanır.'},
+ {q:'Pist numarası “36” neyi gösterir?',a:['Pistin yaklaşık 360 derece, yani kuzey yönünü','Pistin 3.600 metre uzunluğunu','Havalimanındaki 36. pisti'],f:'Pist numarası, pistin manyetik yönünün onda biridir: 36 kuzey, 18 güney, 09 doğu.'},
+ {q:"Türkiye'de sivil havacılığı düzenleyen ve denetleyen kurum hangisidir?",a:['SHGM (Sivil Havacılık Genel Müdürlüğü)','DHMİ','THY'],f:'SHGM kural koyar ve denetler; DHMİ ise havalimanlarını ve hava trafik hizmetlerini işletir.'},
+ {q:'Pilot transponder koduna 7700 girerse ne bildirmiş olur?',a:['Genel acil durum','Telsiz arızası','Yasa dışı müdahale'],f:'7700 acil durum, 7600 telsiz arızası, 7500 yasa dışı müdahale (kaçırma) anlamına gelir.'},
+ {q:'Havalimanlarını 4 harfle tanımlayan kod sistemi hangisidir?',a:['ICAO','IATA','SHGM'],f:'IATA kodları 3 harflidir (IST); ICAO kodları 4 harflidir (LTFM).'},
+ {q:'Havacılık fonetik alfabesinde “T” harfi nasıl söylenir?',a:['Tango','Tiger','Tom'],f:'NATO fonetik alfabesi telsizde harflerin karışmasını önler: Alfa, Bravo, Charlie… Tango.'},
+ {q:'Uçağın burnunu yukarı-aşağı hareket ettiren eksen hareketine ne denir?',a:['Yunuslama (pitch)','Yatış (roll)','Sapma (yaw)'],f:'Yunuslamayı irtifa dümeni (elevator), yatışı kanatçıklar (aileron), sapmayı istikamet dümeni (rudder) kontrol eder.'}
+];
+
+/* ---------- projection ---------- */
+const W=1000,MX=lon=>(lon+180)*W/360,MY=lat=>{lat=Math.max(-62,Math.min(82,lat));return W/(2*Math.PI)*(Math.PI-Math.log(Math.tan(Math.PI/4+lat*Math.PI/360)))};
+CITIES.forEach(c=>{c.x=MX(c.lon);c.y=MY(c.lat)});
+const R2D=180/Math.PI,D2R=Math.PI/180;
+function gcPoint(a,b,f){
+  const la1=a.lat*D2R,lo1=a.lon*D2R,la2=b.lat*D2R,lo2=b.lon*D2R;
+  const d=2*Math.asin(Math.sqrt(Math.sin((la2-la1)/2)**2+Math.cos(la1)*Math.cos(la2)*Math.sin((lo2-lo1)/2)**2));
+  if(d<1e-6)return [a.lon,a.lat];
+  const A=Math.sin((1-f)*d)/Math.sin(d),B=Math.sin(f*d)/Math.sin(d);
+  const x=A*Math.cos(la1)*Math.cos(lo1)+B*Math.cos(la2)*Math.cos(lo2),y=A*Math.cos(la1)*Math.sin(lo1)+B*Math.cos(la2)*Math.sin(lo2),z=A*Math.sin(la1)+B*Math.sin(la2);
+  return [Math.atan2(y,x)*R2D,Math.atan2(z,Math.sqrt(x*x+y*y))*R2D];
+}
+const GC={};
+function gcPath(a,b){const k=a+b;if(GC[k])return GC[k];const A=CM[a],B=CM[b];let s='',px=null;
+  for(let i=0;i<=40;i++){const [lo,la]=gcPoint(A,B,i/40),x=MX(lo),y=MY(la);s+=(px===null||Math.abs(x-px)>W/2?'M':'L')+x.toFixed(2)+' '+y.toFixed(2);px=x}
+  return GC[k]=s}
+
+const $=id=>document.getElementById(id);
+const SVGNS='http://www.w3.org/2000/svg';
+const DC={};
+function dist(a,b){const k=a<b?a+b:b+a;if(DC[k])return DC[k];const A=CM[a],B=CM[b],R=6371;const dLa=(B.lat-A.lat)*D2R,dLo=(B.lon-A.lon)*D2R;const h=Math.sin(dLa/2)**2+Math.cos(A.lat*D2R)*Math.cos(B.lat*D2R)*Math.sin(dLo/2)**2;return DC[k]=Math.round(2*R*Math.asin(Math.sqrt(h)))}
+const intl=(a,b)=>!(CM[a].tr&&CM[b].tr);
+const nf=new Intl.NumberFormat('tr-TR');
+function money(v){const s=v<0?'−':'';v=Math.abs(v);if(v>=1e6)return s+'$'+(v/1e6).toFixed(2).replace('.',',')+'M';if(v>=1e4)return s+'$'+Math.round(v/1e3)+'K';if(v>=1e3)return s+'$'+(v/1e3).toFixed(1).replace('.',',')+'K';return s+'$'+Math.round(v)}
+const fare=(d,p)=>(60+.15*Math.min(d,3000)+.1*Math.max(0,d-3000))*p;
+const slotFee=(a,b)=>intl(a,b)?50000:15000;
+const baseFee=c=>CM[c].tr?150000:500000;
+const minType=d=>Object.values(TYPES).find(T=>T.rng>=d);
+
+/* ---------- state ---------- */
+const KEY='aerolmanage-air-v1';
+function fresh(){return{cash:150000,rep:50,pax:0,t:360,lastDay:0,speed:1,bases:['DIY'],routes:[],planes:[{id:1,code:'AM101',type:'atr',route:null,at:'DIY',state:'turn',timer:0,prog:0,dur:0,leg:null}],units:{sa:0,dm:0,ik:0,il:0,gg:0},done:[],mods:[],delay:{},cat3:false,nextEvent:1260,seq:102,rseq:1,pseq:2,lastEv:'',started:false,today:{rev:0,cost:0,pax:0},hist:[],rate:0,saved:0,qi:0}}
+let S;
+try{const raw=localStorage.getItem(KEY);S=raw?Object.assign(fresh(),JSON.parse(raw)):fresh()}catch(e){S=fresh()}
+S.done=S.done.map(x=>typeof x==='number'?OLD_M[x]:x).filter(Boolean);
+S.routes=S.routes.filter(r=>CM[r.a]&&CM[r.b]);
+function save(){S.saved=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+const level=()=>{let l=1;LVL.forEach((v,i)=>{if(S.pax>=v)l=i+1});return l};
+const mod=(k,a,b)=>S.mods.reduce((s,m)=>m.k===k&&m.u>S.t&&(!m.c||m.c===a||m.c===b)?s+m.v:s,0);
+const route=id=>S.routes.find(r=>r.id===id);
+const nOn=id=>S.planes.filter(p=>p.route===id).length;
+const served=()=>[...new Set([...S.bases,...S.routes.flatMap(r=>[r.a,r.b])])];
+function rep(x){x=x>0?x*(1+.25*S.units.il):x*(1-.15*S.units.il);S.rep=Math.max(0,Math.min(100,S.rep+x))}
+function spend(v){S.cash-=v;S.today.cost+=v}
+function earn(v){S.cash+=v;S.today.rev+=v}
+const turnTime=d=>(60+(d>4000?30:0))*(1-.08*S.units.ik);
+function loadFactor(a,b,price,rid){
+  const cd=(CM[a].d+CM[b].d)/2,rf=.55+S.rep/100*.6,pe=PRICE[price].e,dm=1+.05*S.units.dm+mod('demand',a,b);
+  const n=rid?Math.max(1,nOn(rid)):1,share=Math.max(.4,1-.12*(n-1));
+  return Math.max(.15,Math.min(.98,cd*rf*pe*dm*share*(.9+Math.random()*.2)));
+}
+function legCost(d,T,a,b){return d*T.fuel*(1-.06*S.units.sa)*(1+mod('fuel'))+(1000+6*T.seats)*(intl(a,b)?1.6:1)*(1-.05*S.units.ik)}
+
+/* ---------- feed / toast ---------- */
+const feedL=[];
+function feed(html){feedL.unshift(html);feedL.length=3;$('feed').innerHTML=feedL.filter(Boolean).map(h=>`<div>${h}</div>`).join('')}
+let toastT;
+function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3400)}
+
+/* ---------- simulation ---------- */
+function land(p){
+  const L=p.leg,T=TYPES[p.type];p.at=L.to;p.state='turn';p.timer=turnTime(L.d);p.prog=0;
+  if(L.ferry){const c=L.d*T.fuel;spend(c);feed(`${p.code} ${CM[L.to].n} konumuna geçti <span class="r">${money(-c)}</span>`);return}
+  const r=route(L.rid),price=r?r.price:1;
+  const pax=Math.round(T.seats*loadFactor(L.from,L.to,price,r&&r.id));
+  const rev=pax*fare(L.d,price)*(1+mod('fare')),cost=legCost(L.d,T,L.from,L.to),profit=rev-cost;
+  earn(rev);spend(cost);S.pax+=pax;S.today.pax+=pax;rep(.15);
+  if(r){r.last=profit;r.legs++;r.profit+=profit}
+  feed(`${p.code} ${CM[L.to].n} indi · ${pax} yolcu · <span class="${profit>=0?'g':'r'}">${profit>=0?'+':''}${money(profit)}</span>`);
+}
+function step(dm){
+  S.t+=dm;
+  const day=Math.floor(S.t/1440);
+  if(day>S.lastDay){
+    S.lastDay=day;const m=S.planes.reduce((s,p)=>s+TYPES[p.type].price*.002,0);spend(m);
+    S.hist.push({d:day,rev:S.today.rev,cost:S.today.cost,pax:S.today.pax});if(S.hist.length>7)S.hist.shift();
+    S.rate=Math.max(0,(S.today.rev-S.today.cost)/1440);S.today={rev:0,cost:0,pax:0};
+    feed(`<span class="y">Gün ${day+1} başladı</span> · filo bakımı <span class="r">${money(-m)}</span>`);S.mods=S.mods.filter(x=>x.u>S.t);
+    if(tab==='report')renderPanel();
+  }
+  for(const p of S.planes){
+    if(p.state==='ground'){p.timer-=dm;if(p.timer<=0){p.state='turn';p.timer=0}continue}
+    if(p.state==='turn'){
+      if(p.timer>0){p.timer-=dm;continue}
+      const r=route(p.route);if(!r)continue;
+      if((S.delay[p.at]||0)>S.t)continue;
+      let to,ferry=false;
+      if(p.at===r.a)to=r.b;else if(p.at===r.b)to=r.a;else{to=r.a;ferry=true}
+      const d=dist(p.at,to);p.leg={from:p.at,to,ferry,rid:r.id,d};p.dur=d/TYPES[p.type].spd*60+20;p.prog=0;p.state='fly';continue;
+    }
+    if(p.state==='fly'){p.prog+=dm/p.dur;if(p.prog>=1)land(p)}
+  }
+  checkMissions();
+  if(S.t>=S.nextEvent){S.nextEvent=S.t+900+Math.random()*420;triggerEvent()}
+}
+function checkMissions(){
+  MISSIONS.forEach(m=>{if(S.done.includes(m.id))return;if(m.g()>=m.n){S.done.push(m.id);const r=Math.round(m.r*(1+.2*S.units.gg));S.cash+=r;
+    toast(m.title?`Görev tamam: ${m.t} · Unvan: ${m.title}!`:`Görev tamam: ${m.t} · +${money(r)}`);if(tab==='missions')renderPanel()}});
+}
+
+/* ---------- events ---------- */
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const readyPlanes=()=>S.planes.filter(p=>p.route&&p.state==='turn');
+const EVENTS=[
+ {id:'quiz',w:2,ok:()=>true,ctx:()=>{const q=QUIZ[S.qi%QUIZ.length];S.qi++;const order=[0,1,2].sort(()=>Math.random()-.5);return{q,order}},
+  kick:'Havacılık sorusu · Oyun durdu',title:'Bil bakalım!',text:c=>c.q.q,fact:c=>c.q.f,
+  opts:c=>c.order.map(i=>({t:c.q.a[i],d:'',f:()=>{if(i===0){earn(20000);rep(2);toast('Doğru cevap! +$20K · İtibar +2')}else toast('Yanlış. Doğrusu: '+c.q.a[0])}}))},
+ {id:'bird',ok:()=>readyPlanes().length>0,ctx:()=>({p:pick(readyPlanes())}),
+  title:'Kuş çarpması',text:c=>`${c.p.code}, ${CM[c.p.at].n} inişinde kuş sürüsüne girdi. Motorda hasar olup olmadığı henüz belli değil.`,
+  fact:()=>'Kuş çarpmalarının çoğu kalkış ve iniş sırasında, alçak irtifada yaşanır.',
+  opts:()=>[{t:'Tam muayene yap',d:'Uçak 8 saat yerde · −$12K · İtibar +3',cost:12000,f:c=>{c.p.state='ground';c.p.timer=480;spend(12000);rep(3)}},
+        {t:'Görsel kontrolle devam et',d:'İtibar −10 · Emniyet kültürü zedelenir',f:()=>rep(-10)}]},
+ {id:'fog',ok:()=>!S.cat3,ctx:()=>({c:pick(S.bases)}),
+  title:'Yoğun sis',text:c=>`${CM[c.c].n} Havalimanı yoğun sis altında. Pist görüş mesafesi çok düşük.`,
+  fact:()=>'ILS CAT III, çok düşük görüşte bile uçakların güvenle inmesini sağlayan hassas yaklaşma sistemidir.',
+  opts:()=>[{t:'Kalkışları 2 saat ertele',d:'Bu şehirden kalkışlar bekler · İtibar −2',f:c=>{S.delay[c.c]=S.t+120;rep(-2)}},
+        {t:'ILS CAT III yatırımı yap',d:'−$40K · Sis bir daha seferleri durdurmaz',cost:40000,f:()=>{spend(40000);S.cat3=true}}]},
+ {id:'fuel',ok:()=>mod('fuel')===0,ctx:()=>({}),
+  title:'Yakıt fiyatı yükseliyor',text:()=>'Petrol piyasasındaki dalgalanma jet yakıtı fiyatını yukarı itiyor.',
+  fact:()=>'Yakıt, bir havayolunun işletme giderlerinin yaklaşık dörtte biri ile üçte biri arasındadır.',
+  opts:()=>[{t:'Hedging yap',d:'−$30K · Yakıt fiyatın sabit kalır',cost:30000,f:()=>spend(30000)},
+        {t:'Piyasaya bırak',d:'2 gün boyunca yakıt +%25',f:()=>S.mods.push({k:'fuel',v:.25,u:S.t+2880})}]},
+ {id:'bayram',ok:()=>S.routes.length>0&&mod('fare')===0,ctx:()=>({}),
+  title:'Bayram yoğunluğu',text:()=>'Bayram tatili yaklaşıyor; herkes memleketine gitmek istiyor.',
+  fact:()=>'Bayram dönemlerinde iç hat talebi belirgin biçimde artar ve uçaklar dolu kalkar.',
+  opts:()=>[{t:'Fiyatları yükselt',d:'2 gün talep +%25 ve bilet +%20 · İtibar −3',f:()=>{S.mods.push({k:'demand',v:.25,u:S.t+2880},{k:'fare',v:.2,u:S.t+2880});rep(-3)}},
+        {t:'Normal fiyatta kal',d:'2 gün talep +%25 · İtibar +3',f:()=>{S.mods.push({k:'demand',v:.25,u:S.t+2880});rep(3)}}]},
+ {id:'over',ok:()=>readyPlanes().length>0,ctx:()=>({p:pick(readyPlanes())}),
+  title:'Overbooking',text:c=>`${c.p.code} seferinde satılan bilet sayısı koltuk sayısını aştı. Bir yolcu uçağa sığmıyor.`,
+  fact:()=>"Türkiye'de SHY-YOLCU yönetmeliği, uçağa alınmayan yolcuya tazminat ve alternatif seyahat hakkı tanır.",
+  opts:()=>[{t:'Gönüllü yolcuya teklif sun',d:'−$5K · İtibar +2',cost:5000,f:()=>{spend(5000);rep(2)}},
+        {t:'Bir yolcuyu uçağa alma',d:'−$10K tazminat · İtibar −8',f:()=>{spend(10000);rep(-8)}}]},
+ {id:'ftl',ok:()=>readyPlanes().length>0,ctx:()=>({p:pick(readyPlanes())}),
+  title:'Ekip yorgunluğu',text:c=>`${c.p.code} ekibi uzayan rötarlar yüzünden yasal çalışma süresinin sınırına geldi.`,
+  fact:()=>'Uçuş süresi sınırlamaları (FTL), pilot ve kabin ekibinin yorgunken uçmasını engeller.',
+  opts:()=>[{t:'Yedek ekip çağır',d:'−$15K · Sefer devam eder',cost:15000,f:()=>spend(15000)},
+        {t:'Seferi iptal et',d:'Uçak 4 saat yerde · İtibar −4',f:c=>{c.p.state='ground';c.p.timer=240;rep(-4)}}]},
+ {id:'ice',ok:()=>served().some(c=>COLD.includes(c)),ctx:()=>({c:pick(served().filter(c=>COLD.includes(c)))}),
+  title:'Kar ve buzlanma',text:c=>`${CM[c.c].n} için kar ve buzlanma uyarısı var. Bekleyen uçakların kanatlarında buz oluşabilir.`,
+  fact:()=>'Kanattaki buz, kanadın şeklini bozup kaldırma kuvvetini azaltır; bu yüzden kalkıştan önce de-icing yapılır.',
+  opts:()=>[{t:'De-icing uygula',d:'−$6K · İtibar +2',cost:6000,f:()=>{spend(6000);rep(2)}},
+        {t:'Kalkışları durdur',d:'Bu şehirden kalkışlar 3 saat bekler · İtibar −3',f:c=>{S.delay[c.c]=S.t+180;rep(-3)}}]},
+ {id:'ash',ok:()=>served().some(c=>EUROPE.includes(c)),ctx:()=>({}),
+  title:'Volkanik kül bulutu',text:()=>'İzlanda’daki bir yanardağdan çıkan kül bulutu Avrupa hava sahasına doğru ilerliyor.',
+  fact:()=>'Volkanik kül jet motorlarında eriyip motoru durdurabilir; 2010’daki Eyjafjallajökull patlaması Avrupa’da günlerce uçuşları durdurdu.',
+  opts:()=>[{t:'Avrupa seferlerini durdur',d:'Avrupa kalkışları 6 saat bekler · İtibar +2',f:()=>{EUROPE.forEach(c=>S.delay[c]=S.t+360);rep(2)}},
+        {t:'Kül bölgesinin etrafından dolaş',d:'−$25K ek yakıt',cost:25000,f:()=>spend(25000)}]},
+ {id:'umre',ok:()=>served().includes('JED')&&mod('demand','JED')<.3,ctx:()=>({}),
+  title:'Umre sezonu',text:()=>'Cidde hatlarında umre talebi hızla artıyor.',
+  fact:()=>'Umre yılın büyük bölümünde yapılabilir; hac ise yılda bir kez, belirli günlerde yapılır.',
+  opts:()=>[{t:'Umre kampanyası başlat',d:'−$20K · 3 gün Cidde talebi +%45',cost:20000,f:()=>{spend(20000);S.mods.push({k:'demand',v:.45,u:S.t+4320,c:'JED'})}},
+        {t:'Normal devam et',d:'3 gün Cidde talebi +%30',f:()=>S.mods.push({k:'demand',v:.3,u:S.t+4320,c:'JED'})}]},
+ {id:'yt',ok:()=>S.routes.length>0,ctx:()=>({}),
+  title:'Havacılık YouTuber’ı',text:()=>'Tanınmış bir havacılık YouTuber’ı bir seferinizde “uçuş incelemesi” videosu çekmek istiyor.',
+  fact:()=>'Uçuş inceleme videoları, yolcuların havayolu seçiminde giderek daha etkili oluyor.',
+  opts:()=>[{t:'Kabul et',d:'1 gün talep +%15 · İtibar +4',f:()=>{S.mods.push({k:'demand',v:.15,u:S.t+1440});rep(4)}},
+        {t:'Reddet',d:'Hiçbir şey değişmez',f:()=>{}}]},
+ {id:'net',ok:()=>mod('demand')<.3,ctx:()=>({}),
+  title:'AerolManage Network Günü',text:()=>'Sektör profesyonelleri, mezunlar ve öğrenciler bir araya geliyor. Havayolunuz da davetli.',
+  fact:()=>'AerolManage Network Günü, havacılık öğrencilerini sektör profesyonelleriyle buluşturmayı amaçlar.',
+  opts:()=>[{t:'Katıl ve tanıtım yap',d:'−$10K · 3 gün talep +%10',cost:10000,f:()=>{spend(10000);S.mods.push({k:'demand',v:.1,u:S.t+4320})}},
+        {t:'Bu sefer katılma',d:'Hiçbir şey değişmez',f:()=>{}}]}
+];
+let curEv=null;
+function triggerEvent(){
+  const pool=EVENTS.filter(e=>e.id!==S.lastEv&&e.ok()).flatMap(e=>Array(e.w||1).fill(e));if(!pool.length)return;
+  const e=pick(pool);S.lastEv=e.id;const c=e.ctx(),opts=e.opts(c);curEv={e,c,opts};
+  openModal(`<div class="kicker">${e.kick||'Olay kartı · Oyun durdu'}</div><h2>${e.title}</h2><p>${e.text(c)}</p>`+
+    opts.map((o,i)=>{const no=o.cost&&S.cash<o.cost;return `<button class="opt ${i&&e.id!=='quiz'?'alt':''} ${e.id==='quiz'?'alt':''}" data-act="evopt" data-i="${i}" ${no?'disabled':''}>${o.t}${o.d||no?`<small>${o.d}${no?' · Yetersiz kasa':''}</small>`:''}</button>`}).join('')+
+    (e.id==='quiz'?'':`<div class="fact"><b>Biliyor muydun?</b> ${e.fact(c)}</div>`));
+}
+
+/* ---------- modal ---------- */
+let modalOpen=false;
+function openModal(html){$('mc').innerHTML=html;$('modal').hidden=false;modalOpen=true;const b=$('mc').querySelector('button:not([disabled])');if(b)b.focus()}
+function closeModal(){$('modal').hidden=true;modalOpen=false}
+function welcome(){openModal(`<div class="kicker">AerolManage sunar</div><h2>AerolManage Air</h2>
+<p>Diyarbakır’dan tek bir ATR 72 ile başlıyorsun. Hedefin: Türkiye’den dünyaya uçan bir havayolu kurmak.</p>
+<ol class="steps"><li><b>Hatlar</b> sekmesinden ilk hattını aç (örnek: Diyarbakır → İstanbul).</li><li><b>Filo</b> sekmesinden uçağını o hatta ata; uçak kendi kendine gidip gelir.</li><li>Kazandıkça büyük uçaklar al, dış hatlarla 5 kıtaya uç. <b>Birimler</b>i geliştir, olay kartlarında emniyetli kararlar ver.</li></ol>
+<p class="mut">Haritayı sürükle ve yakınlaştır; bir şehre dokunarak hızlıca hat ya da üs aç. Oyun otomatik kaydedilir, sen yokken de bir miktar kazanırsın.</p>
+<button data-act="start" style="width:100%">Kalkışa hazırım</button>`)}
+function menu(){openModal(`<h2>Menü</h2><p class="mut">Oyun bu tarayıcıda otomatik kaydedilir.</p>
+<button data-act="help" class="ghost" style="width:100%;margin-bottom:8px">Nasıl oynanır?</button>
+<button data-act="reset" class="ghost" style="width:100%;margin-bottom:8px;color:var(--bad);border-color:var(--bad)">Yeniden başla</button>
+<button data-act="close" style="width:100%">Oyuna dön</button>`)}
+
+/* ---------- map view (pan / zoom) ---------- */
+const svg=$('map');
+const TRV={cx:598,cy:382,w:66},WORLD={cx:500,cy:390,w:1000};
+let vb={x:0,y:0,w:66,h:40};
+function setView(cx,cy,w){const r=svg.clientHeight/Math.max(1,svg.clientWidth)||.6;w=Math.max(14,Math.min(1100,w));const h=w*r;
+  cx=Math.max(0,Math.min(W,cx));cy=Math.max(60,Math.min(720,cy));vb={x:cx-w/2,y:cy-h/2,w,h};svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);drawStatic()}
+const upx=()=>vb.w/Math.max(1,svg.clientWidth);
+function toSvg(cx,cy){const r=svg.getBoundingClientRect();return[vb.x+(cx-r.left)/r.width*vb.w,vb.y+(cy-r.top)/r.height*vb.h]}
+function zoomAt(f,px,py){const[sx,sy]=px===undefined?[vb.x+vb.w/2,vb.y+vb.h/2]:toSvg(px,py);const nw=Math.max(14,Math.min(1100,vb.w*f)),k=nw/vb.w;
+  setView(sx-(sx-vb.x)*k+nw/2,sy-(sy-vb.y)*k+vb.h*k/2,nw)}
+const ptrs=new Map();let dragMoved=false,pinch0=null;
+svg.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});dragMoved=false;if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch0={d:Math.hypot(a.x-b.x,a.y-b.y),w:vb.w}}});
+window.addEventListener('pointermove',e=>{const p=ptrs.get(e.pointerId);if(!p)return;
+  if(ptrs.size===1){const dx=e.clientX-p.x,dy=e.clientY-p.y;if(Math.abs(dx)+Math.abs(dy)>3)dragMoved=true;if(dragMoved){const u=upx();setView(vb.x+vb.w/2-dx*u,vb.y+vb.h/2-dy*u,vb.w)}}
+  p.x=e.clientX;p.y=e.clientY;
+  if(ptrs.size===2&&pinch0){dragMoved=true;const[a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(d>0){const target=pinch0.w*pinch0.d/d;zoomAt(target/vb.w,(a.x+b.x)/2,(a.y+b.y)/2)}}});
+const endPtr=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch0=null};
+window.addEventListener('pointerup',endPtr);window.addEventListener('pointercancel',endPtr);
+svg.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.deltaY>0?1.18:1/1.18,e.clientX,e.clientY)},{passive:false});
+new ResizeObserver(()=>setView(vb.x+vb.w/2,vb.y+vb.h/2,vb.w)).observe(svg);
+
+/* ---------- map drawing ---------- */
+let selCity=null;
+function drawStatic(){
+  const u=upx(),sv=new Set(served()),many=vb.w<110;
+  $('routesG').innerHTML=S.routes.map(r=>`<path class="rt ${intl(r.a,r.b)?'i':''}" d="${gcPath(r.a,r.b)}"/>`).join('');
+  $('citiesG').innerHTML=CITIES.map(c=>{const b=S.bases.includes(c.id),show=b||sv.has(c.id)||selCity===c.id||many||(vb.w<520&&!c.tr);
+    const r=(b?4:3)*u,fs=(b?12:11)*u;
+    return `${b?`<circle class="cring" cx="${c.x}" cy="${c.y}" r="${7*u}" stroke-width="${1.2*u}"/>`:''}${selCity===c.id?`<circle class="sel-c" cx="${c.x}" cy="${c.y}" r="${10*u}" stroke-width="${1.2*u}"/>`:''}<circle class="${b?'cbase':'cdot'+(c.tr?'':' i')}" cx="${c.x}" cy="${c.y}" r="${r}"/>${show?`<text class="cname ${b?'b':''}" x="${c.x+6*u}" y="${c.y+4*u}" font-size="${fs}">${c.n}</text>`:''}<circle class="hit" data-act="city" data-city="${c.id}" cx="${c.x}" cy="${c.y}" r="${14*u}"/>`}).join('');
+}
+const PLANE='M3 0L1 -.55L-.6 -2.8L-1.4 -2.8L-.6 -.55L-2.2 -.45L-2.9 -1.3L-3.4 -1.3L-3 0L-3.4 1.3L-2.9 1.3L-2.2 .45L-.6 .55L-1.4 2.8L-.6 2.8L1 .55Z';
+const plEls={};
+function drawPlanes(){
+  const g=$('planesG'),sc=2.6*upx();
+  for(const p of S.planes){
+    let el=plEls[p.id];
+    if(!el){el=document.createElementNS(SVGNS,'path');el.setAttribute('d',PLANE);el.setAttribute('class','pl');g.appendChild(el);plEls[p.id]=el}
+    if(p.state!=='fly'||!p.leg){el.style.display='none';continue}
+    const A=CM[p.leg.from],B=CM[p.leg.to],k=Math.min(1,p.prog);
+    const[lo,la]=gcPoint(A,B,k),[lo2,la2]=gcPoint(A,B,Math.min(1,k+.01)),x=MX(lo),y=MY(la);
+    let dx=MX(lo2)-x;if(Math.abs(dx)>W/2)dx-=Math.sign(dx)*W;
+    const ang=Math.atan2(MY(la2)-y,dx)*R2D;
+    el.style.display='';el.setAttribute('transform',`translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${ang.toFixed(1)}) scale(${sc.toFixed(3)})`);
+    el.style.fill=p.leg.ferry?'#9db1d6':(intl(p.leg.from,p.leg.to)?'#cfe0ff':'#fff');
+  }
+  for(const id in plEls)if(!S.planes.some(p=>p.id==id)){plEls[id].remove();delete plEls[id]}
+}
+function showCity(id){
+  selCity=id;drawStatic();const c=CM[id],isB=S.bases.includes(id);
+  const rs=S.routes.filter(r=>r.a===id||r.b===id).length,nb=S.bases.filter(b=>b!==id).sort((x,y)=>dist(x,id)-dist(y,id))[0];
+  $('cityCard').innerHTML=`<button class="x" data-act="cityclose" aria-label="Kapat">×</button><h3>${c.n} ${isB?'<span class="tag ok">Üs</span>':''} ${c.tr?'':'<span class="tag w">'+c.k+'</span>'}</h3>
+  <div class="dem"><i style="width:${c.d*100}%"></i></div><div class="mut">Yolcu talebi %${Math.round(c.d*100)} · ${rs} hat${nb?` · ${CM[nb].n} üssüne ${nf.format(dist(nb,id))} km`:''}</div>
+  <div class="btns"><button class="small" data-act="cityroute" data-city="${id}">Buradan hat aç</button>${isB?'':`<button class="small ghost" data-act="base" data-city="${id}" data-cost="${baseFee(id)}">Üs aç · ${money(baseFee(id))}</button>`}</div>`;
+  $('cityCard').hidden=false;updateDynamic();
+}
+
+/* ---------- panels ---------- */
+let tab='fleet',fFrom='DIY',fTo='IST';
+function status(p){
+  const at=CM[p.at].n;
+  if(p.state==='fly'&&p.leg)return `<span class="g">Uçuyor</span> · ${CM[p.leg.from].n} → ${CM[p.leg.to].n} · %${Math.round(Math.min(1,p.prog)*100)}${p.leg.ferry?' · boş konumlanma':''}`;
+  if(p.state==='ground')return `<span class="y">Yerde tutuluyor</span> · ${at} · ${Math.ceil(p.timer/60)} sa`;
+  if(!p.route)return `<span class="y">Boşta</span> · ${at} · bir hatta ata`;
+  if((S.delay[p.at]||0)>S.t)return `<span class="y">Bekliyor (hava)</span> · ${at}`;
+  return `Yerde, hazırlanıyor · ${at}`;
+}
+const routeName=r=>`${CM[r.a].n} ⇄ ${CM[r.b].n}`;
+const exists=(a,b)=>S.routes.some(r=>(r.a===a&&r.b===b)||(r.b===a&&r.a===b));
+const cityOpts=(sel,except,mark,nob)=>['Türkiye','Dünya'].map((g,gi)=>`<optgroup label="${g}">${CITIES.filter(c=>(gi?!c.tr:c.tr)&&c.id!==except&&!(nob&&S.bases.includes(c.id))).sort((a,b)=>a.n.localeCompare(b.n,'tr')).map(c=>{const ex=mark&&exists(except,c.id);return `<option value="${c.id}" ${c.id===sel?'selected':''} ${ex?'disabled':''}>${c.n}${ex?' · açık':''}</option>`}).join('')}</optgroup>`).join('');
+function renderPanel(){
+  const P=$('panel');let h='';const L=level();
+  if(tab==='fleet'){
+    h+=`<div class="sec">Filon · ${S.planes.length} uçak</div>`;
+    h+=S.planes.map(p=>{const T=TYPES[p.type];return `<div class="card"><div class="row"><h2>${p.code}</h2><span class="mut">${T.n}</span></div>
+      <div class="st" id="ps-${p.id}">${status(p)}</div>
+      <div class="btn2"><label class="f">Hat<select data-plane="${p.id}"><option value="">Hat yok (boşta)</option>${S.routes.map(r=>{const d=dist(r.a,r.b),no=d>T.rng;return `<option value="${r.id}" ${p.route===r.id?'selected':''} ${no?'disabled':''}>${routeName(r)} · ${nf.format(d)} km${no?' · menzil dışı':''}</option>`}).join('')}</select></label>
+      <button class="ghost small" style="align-self:end;min-height:44px" data-act="sell" data-plane="${p.id}" ${S.planes.length<2?'disabled':''}>Sat · ${money(T.price*.6)}</button></div></div>`}).join('');
+    const nxt=LVL[L];
+    h+=`<div class="sec">Uçak satın al</div><div class="card"><div class="row"><b>Şirket Seviye ${L}</b><span class="mut">${nxt?`Sonraki seviye: ${nf.format(nxt)} yolcu`:'En üst seviye'}</span></div>${nxt?`<div class="prog"><i style="width:${Math.min(100,S.pax/nxt*100)}%"></i></div>`:''}</div>`;
+    h+=Object.entries(TYPES).map(([k,T])=>`<div class="card"><div class="row"><h2>${T.n} ${T.w?'<span class="tag w">Geniş gövde</span>':''}</h2><span class="price">${money(T.price)}</span></div>
+      <div class="spec">${T.seats} koltuk · ${nf.format(T.spd)} km/sa · ${nf.format(T.rng)} km menzil</div>
+      ${T.lvl>L?`<button disabled style="width:100%">Şirket Seviye ${T.lvl} gerekli</button>`:`<button style="width:100%" data-act="buy" data-type="${k}" data-cost="${T.price}">Satın al · ${CM[S.bases[0]].n}’a teslim</button>`}</div>`).join('');
+  }
+  if(tab==='routes'){
+    if(!S.bases.includes(fFrom))fFrom=S.bases[0];
+    h+=`<div class="card"><h2>Yeni hat aç</h2><div class="two">
+      <label class="f">Nereden (üs)<select id="rf">${S.bases.map(b=>`<option value="${b}" ${b===fFrom?'selected':''}>${CM[b].n}</option>`).join('')}</select></label>
+      <label class="f">Nereye<select id="rt">${cityOpts(fTo,fFrom,true)}</select></label></div>
+      <div class="st" id="rprev"></div><button style="width:100%" id="openbtn" data-act="openroute" data-cost="15000">Hattı aç</button></div>`;
+    h+=`<div class="sec">Hatların · ${S.routes.length}</div>`;
+    if(!S.routes.length)h+=`<div class="card mut">Henüz hattın yok. Yukarıdan ilk hattını aç, sonra Filo sekmesinden uçağını ata.</div>`;
+    h+=S.routes.map(r=>{const d=dist(r.a,r.b);return `<div class="card"><div class="row"><h2>${routeName(r)}</h2>${intl(r.a,r.b)?'<span class="tag w">Dış hat</span>':''}</div>
+      <div class="st">${nf.format(d)} km · ${nOn(r.id)} uçak · bilet ${money(fare(d,r.price))}</div>
+      <div class="seg">${[0.8,1,1.3].map(v=>`<button data-act="price" data-route="${r.id}" data-p="${v}" aria-pressed="${r.price===v}">${PRICE[v].n}</button>`).join('')}</div>
+      <div class="row"><span class="st" id="rp-${r.id}"></span><button class="small ghost" data-act="closeroute" data-route="${r.id}">Hattı kapat</button></div></div>`}).join('');
+    const nb=CITIES.filter(c=>!S.bases.includes(c.id)).map(c=>c.id);const bsel=nb.includes(fBase)?fBase:nb[0];
+    h+=`<div class="card"><h2>Yeni üs aç</h2><div class="st">Üsler: ${S.bases.map(b=>CM[b].n).join(', ')}. Yeni üs, oradan yeni hatlar açmanı sağlar. Türkiye’de $150K, yurt dışında $500K.</div>
+      <label class="f">Şehir<select id="bs">${cityOpts(bsel,null,false,true)}</select></label>
+      <button style="width:100%;margin-top:8px" id="basebtn" data-act="base" data-cost="${baseFee(bsel)}">Üs aç · ${money(baseFee(bsel))}</button></div>`;
+  }
+  if(tab==='units'){
+    h+=`<div class="sec">AerolManage birimleri</div>`;
+    h+=UNITS.map(u=>{const l=S.units[u.k],c=40000*2**l;return `<div class="card"><div class="row"><h2>${u.n}</h2><span class="tag">Seviye ${l}/5</span></div>
+      <div class="spec">${u.e}</div><div class="pips">${[0,1,2,3,4].map(i=>`<i class="${i<l?'on':''}"></i>`).join('')}</div>
+      ${l>=5?`<button disabled style="width:100%">Tamamlandı</button>`:`<button style="width:100%" data-act="up" data-unit="${u.k}" data-cost="${c}">Seviye ${l+1} · ${money(c)}</button>`}</div>`}).join('');
+  }
+  if(tab==='missions'){
+    h+=`<div class="sec">Görevler · ${S.done.length}/${MISSIONS.length}</div>`;
+    h+=MISSIONS.map(m=>{const d=S.done.includes(m.id);return `<div class="card ${d?'done':''}"><div class="row"><b>${m.t}</b><span class="tag ${d?'ok':''}">${d?'Tamam':(m.r?money(Math.round(m.r*(1+.2*S.units.gg))):'Unvan')}</span></div>
+      <div class="prog"><i id="mp-${m.id}" style="width:0"></i></div></div>`}).join('');
+  }
+  if(tab==='report'){
+    const t=S.today,net=t.rev-t.cost,fly=S.planes.filter(p=>p.state==='fly').length;
+    h+=`<div class="sec">Bugün · Gün ${Math.floor(S.t/1440)+1}</div><div class="card"><div class="kpi">
+      <div><small>Gelir</small><b class="g">${money(t.rev)}</b></div><div><small>Gider</small><b class="r">${money(t.cost)}</b></div><div><small>Net</small><b class="${net>=0?'g':'r'}">${money(net)}</b></div></div>
+      <div class="st" style="margin:8px 0 0">${nf.format(t.pax)} yolcu · ${fly}/${S.planes.length} uçak havada · ${served().length} şehir · ${conts()} kıta</div></div>`;
+    const hs=S.hist.slice(-7),mx=Math.max(1,...hs.map(x=>Math.abs(x.rev-x.cost)));
+    h+=`<div class="sec">Son 7 günün net kârı</div><div class="card">${hs.length?`<div class="bars">${hs.map(x=>{const n=x.rev-x.cost;return `<div class="bar"><span class="mut">Gün ${x.d}</span><span class="t"><i style="left:0;width:${Math.abs(n)/mx*100}%;background:${n>=0?'var(--good)':'var(--bad)'}"></i></span><span class="${n>=0?'g':'r'}">${money(n)}</span></div>`}).join('')}</div>`:'<span class="mut">İlk gün bitince burada günlük kârını göreceksin.</span>'}</div>`;
+    const top=S.routes.filter(r=>r.legs).sort((a,b)=>b.profit-a.profit).slice(0,5),tm=Math.max(1,...top.map(r=>Math.abs(r.profit)));
+    h+=`<div class="sec">En kârlı hatlar</div><div class="card">${top.length?`<div class="bars">${top.map(r=>`<div class="bar" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 64px"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${routeName(r)}</span><span class="t"><i style="left:0;width:${Math.abs(r.profit)/tm*100}%;background:${r.profit>=0?'var(--acc)':'var(--bad)'}"></i></span><span>${money(r.profit)}</span></div>`).join('')}</div>`:'<span class="mut">Henüz sefer yapılmadı.</span>'}</div>`;
+  }
+  P.innerHTML=h;updatePreview();updateDynamic();
+}
+let fBase=null;
+function updatePreview(){const el=$('rprev');if(!el)return;const d=dist(fFrom,fTo),T=minType(d),fee=slotFee(fFrom,fTo),b=$('openbtn');
+  el.innerHTML=`${nf.format(d)} km · normal bilet ${money(fare(d,1))} · ${T?(T.rng>=d&&T===TYPES.atr?'ATR ile uçulabilir':`en az <b>${T.n}</b> gerekir`):'<span class="r">Hiçbir uçağın menzili yetmez</span>'}`;
+  if(b){b.dataset.cost=fee;b.textContent=`Hattı aç · ${money(fee)} slot ücreti`;b.disabled=S.cash<fee||exists(fFrom,fTo)}}
+function updateDynamic(){
+  S.planes.forEach(p=>{const e=$('ps-'+p.id);if(e)e.innerHTML=status(p)});
+  S.routes.forEach(r=>{const e=$('rp-'+r.id);if(e)e.innerHTML=r.legs?`Son sefer <span class="${r.last>=0?'g':'r'}">${money(r.last)}</span> · toplam ${money(r.profit)} · ${r.legs} sefer`:'Henüz sefer yok'});
+  MISSIONS.forEach(m=>{const e=$('mp-'+m.id);if(e)e.style.width=(S.done.includes(m.id)?100:Math.max(0,Math.min(100,m.g()/m.n*100)))+'%'});
+  document.querySelectorAll('[data-cost]').forEach(b=>b.disabled=S.cash<+b.dataset.cost||(b.id==='openbtn'&&exists(fFrom,fTo)));
+}
+function renderTop(){
+  $('cash').textContent=money(S.cash);$('cash').classList.toggle('neg',S.cash<0);
+  $('rep').textContent=Math.round(S.rep);$('repi').style.width=S.rep+'%';
+  $('pax').textContent=S.pax>=1e6?(S.pax/1e6).toFixed(2).replace('.',',')+'M':S.pax>=1e5?Math.round(S.pax/1e3)+'K':nf.format(S.pax);
+  const m=Math.floor(S.t%1440);$('day').textContent='Gün '+(Math.floor(S.t/1440)+1);
+  $('clock').textContent=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+  $('lvl').textContent='Seviye '+level();
+  $('spd').textContent=S.speed?S.speed+'×':'Durdu';
+}
+
+/* ---------- actions ---------- */
+function setTab(t){tab=t;document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));renderPanel()}
+function nextFree(from){const c=CITIES.find(x=>x.id!==from&&!exists(from,x.id));return c?c.id:from}
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act;
+  if(a==='city'&&dragMoved)return;
+  if(a==='tab')setTab(b.dataset.tab);
+  else if(a==='speed'){const seq=[1,2,4,0];S.speed=seq[(seq.indexOf(S.speed)+1)%4]}
+  else if(a==='menu')menu();
+  else if(a==='close')closeModal();
+  else if(a==='help'){closeModal();welcome()}
+  else if(a==='zin')zoomAt(1/1.6);
+  else if(a==='zout')zoomAt(1.6);
+  else if(a==='vtr')setView(TRV.cx,TRV.cy,TRV.w);
+  else if(a==='vworld')setView(WORLD.cx,WORLD.cy,WORLD.w);
+  else if(a==='reset'){openModal(`<h2>Yeniden başla?</h2><p>Tüm ilerlemen silinir.</p><button data-act="reset2" style="width:100%;margin-bottom:8px;background:var(--bad)">Evet, sıfırla</button><button data-act="close" class="ghost" style="width:100%">Vazgeç</button>`)}
+  else if(a==='reset2'){S=fresh();feedL.length=0;$('feed').innerHTML='';selCity=null;$('cityCard').hidden=true;closeModal();setView(TRV.cx,TRV.cy,TRV.w);setTab('fleet');save();welcome()}
+  else if(a==='start'){S.started=true;closeModal();save();if(!S.routes.length)setTab('routes')}
+  else if(a==='evopt'){const o=curEv.opts[+b.dataset.i];o.f(curEv.c);if(curEv.e.id!=='quiz')feed(`<span class="y">${curEv.e.title}:</span> ${o.t}`);curEv=null;closeModal();renderPanel();save()}
+  else if(a==='buy'){const T=TYPES[b.dataset.type];if(S.cash<T.price)return;spend(T.price);S.today.cost-=T.price;const p={id:S.pseq++,code:'AM'+S.seq++,type:b.dataset.type,route:null,at:S.bases[0],state:'turn',timer:0,prog:0,dur:0,leg:null};S.planes.push(p);feed(`<span class="g">Yeni uçak:</span> ${p.code} ${T.n} filoya katıldı`);toast(`${p.code} teslim alındı. Bir hatta atamayı unutma!`);renderPanel();save()}
+  else if(a==='sell'){const p=S.planes.find(x=>x.id===+b.dataset.plane);if(!p||S.planes.length<2)return;const v=TYPES[p.type].price*.6;S.cash+=v;S.planes=S.planes.filter(x=>x!==p);feed(`${p.code} satıldı <span class="g">+${money(v)}</span>`);renderPanel();save()}
+  else if(a==='openroute'){
+    const fee=slotFee(fFrom,fTo);if(S.cash<fee||fFrom===fTo||exists(fFrom,fTo))return;
+    spend(fee);S.today.cost-=fee;const r={id:'r'+S.rseq++,a:fFrom,b:fTo,price:1,last:0,legs:0,profit:0};S.routes.push(r);
+    const d=dist(r.a,r.b),idle=S.planes.find(p=>!p.route&&TYPES[p.type].rng>=d);if(idle){idle.route=r.id;feed(`${idle.code} yeni hatta atandı: ${routeName(r)}`)}
+    feed(`<span class="g">Hat açıldı:</span> ${routeName(r)}`);if(!idle&&!S.planes.some(p=>TYPES[p.type].rng>=d))toast('Bu hat için menzili yeten bir uçak al!');
+    fTo=nextFree(fFrom);drawStatic();renderPanel();save()}
+  else if(a==='price'){const r=route(b.dataset.route);r.price=+b.dataset.p;renderPanel();save()}
+  else if(a==='closeroute'){const id=b.dataset.route;S.planes.forEach(p=>{if(p.route===id)p.route=null});S.routes=S.routes.filter(r=>r.id!==id);drawStatic();renderPanel();save()}
+  else if(a==='base'){const c=b.dataset.city||($('bs')&&$('bs').value);if(!c||S.bases.includes(c))return;const fee=baseFee(c);if(S.cash<fee)return;spend(fee);S.today.cost-=fee;S.bases.push(c);feed(`<span class="g">Yeni üs:</span> ${CM[c].n}`);toast(`${CM[c].n} artık bir üs!`);if(selCity===c)showCity(c);drawStatic();renderPanel();save()}
+  else if(a==='up'){const k=b.dataset.unit,c=40000*2**S.units[k];if(S.cash<c||S.units[k]>=5)return;S.cash-=c;S.units[k]++;feed(`<span class="g">Birim geliştirildi:</span> ${UNITS.find(u=>u.k===k).n} → Seviye ${S.units[k]}`);renderPanel();save()}
+  else if(a==='city')showCity(b.dataset.city);
+  else if(a==='cityclose'){selCity=null;$('cityCard').hidden=true;drawStatic()}
+  else if(a==='cityroute'){const c=b.dataset.city;if(S.bases.includes(c)){fFrom=c;fTo=nextFree(c)}else{fFrom=S.bases.slice().sort((x,y)=>dist(x,c)-dist(y,c))[0];fTo=c}
+    selCity=null;$('cityCard').hidden=true;drawStatic();setTab('routes');$('panel').scrollIntoView({behavior:'smooth'})}
+  renderTop();
+});
+document.addEventListener('change',ev=>{
+  const s=ev.target;
+  if(s.dataset.plane){const p=S.planes.find(x=>x.id===+s.dataset.plane);p.route=s.value||null;feed(p.route?`${p.code} → ${routeName(route(p.route))}`:`${p.code} hattan çekildi`);save();updateDynamic()}
+  else if(s.id==='rf'){fFrom=s.value;if(exists(fFrom,fTo)||fTo===fFrom)fTo=nextFree(fFrom);renderPanel()}
+  else if(s.id==='rt'){fTo=s.value;updatePreview()}
+  else if(s.id==='bs'){fBase=s.value;const b=$('basebtn');b.dataset.cost=baseFee(fBase);b.textContent=`Üs aç · ${money(baseFee(fBase))}`;updateDynamic()}
+});
+
+/* ---------- offline earnings ---------- */
+function offline(){
+  if(!S.started||!S.saved||!S.rate)return;
+  const sec=Math.min(7200,(Date.now()-S.saved)/1000);if(sec<60)return;
+  const v=Math.round(S.rate*sec*12*.5);if(v<1000)return;
+  S.cash+=v;
+  openModal(`<div class="kicker">Tekrar hoş geldin</div><h2>Sen yokken uçuşlar sürdü</h2><p>Filon ${Math.round(sec/60)} dakika boyunca çalıştı ve <b class="g">${money(v)}</b> kazandı.</p><p class="mut">Çevrimdışı kazanç en fazla 2 saati sayar ve normal hızın yarısıdır.</p><button data-act="close" style="width:100%">Harika</button>`);
+}
+
+/* ---------- loop ---------- */
+fetch('world.json').then(r=>r.json()).then(w=>{$('land').setAttribute('d',w.land);$('borders').setAttribute('d',w.borders)}).catch(()=>feed('<span class="r">Dünya haritası yüklenemedi; oyun yine de çalışır.</span>'));
+let last=performance.now();
+function frame(now){const dt=Math.min(.25,(now-last)/1000);last=now;if(!modalOpen&&S.speed>0&&S.started)step(dt*S.speed*12);drawPlanes();requestAnimationFrame(frame)}
+setInterval(()=>{renderTop();updateDynamic()},400);
+setInterval(save,5000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+setView(TRV.cx,TRV.cy,TRV.w);renderTop();setTab(S.started?'fleet':'routes');
+feed(S.started?'Tekrar hoş geldin! Harita artık tüm dünyayı gösteriyor.':'Diyarbakır üssü hazır. İlk hattını aç!');
+if(!S.started)welcome();else offline();
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

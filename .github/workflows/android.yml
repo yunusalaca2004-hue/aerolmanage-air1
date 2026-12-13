@@ -1,0 +1,60 @@
+name: Android derle
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Paketleri kur ve oyunu Android projesine kopyala
+        run: |
+          npm ci
+          npx cap sync android
+          chmod +x android/gradlew
+
+      - name: Test APK'si (telefona doğrudan kurmak için)
+        working-directory: android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: ./gradlew assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AerolManage-Air-test-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+
+      - name: Play Store paketi (AAB, imzalı)
+        if: ${{ env.HAS_KEY == 'true' }}
+        working-directory: android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > $RUNNER_TEMP/upload.jks
+          export KEYSTORE_FILE=$RUNNER_TEMP/upload.jks
+          ./gradlew bundleRelease
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ hashFiles('android/app/build/outputs/bundle/release/*.aab') != '' }}
+        with:
+          name: AerolManage-Air-playstore-aab
+          path: android/app/build/outputs/bundle/release/*.aab
