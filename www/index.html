@@ -195,6 +195,7 @@ select,input[type=text]{width:100%;min-height:44px;font-size:16px;background:#0b
 .opt.alt{background:#1c3366;color:var(--ink)}
 .fact{margin-top:14px;padding:10px 12px;border-radius:12px;background:#0b1a3a;font-size:13px;color:var(--mute)}
 .fact b{color:var(--acc)}
+.fact b.r{color:var(--bad)}.fact b.g{color:var(--good)}
 .steps{margin:6px 0 14px;padding-left:20px}
 .steps li{margin-bottom:6px}
 .big{font-family:"Exo 2";font-weight:800;font-size:40px;color:var(--warn);text-align:center;margin:6px 0}
@@ -456,13 +457,15 @@ const minType=d=>Object.values(TYPES).find(T=>T.rng>=d);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const hrs=m=>m>=1440?`${Math.ceil(m/1440)} gün`:`${Math.max(1,Math.ceil(m/60))} sa`;
 const fx2=v=>v.toFixed(2).replace('.',',');
+const ppx=T=>Math.round(T.price*(1+mod('pprice'))/1000)*1000;
+function fuelShock(f){const o=S.fuel;S.fuel=Math.max(.7,Math.min(1.6,o*f));S.fuelHist[S.fuelHist.length-1]=S.fuel;return `Yakıt endeksi ${fx2(o)} → <b class="${S.fuel>o?'r':'g'}">${fx2(S.fuel)}</b>`}
 
 /* ================= STATE ================= */
 const KEY='aerolmanage-air-v1';
 function mkRivals(){return RIVALS0.map(r=>({id:r.id,n:r.n,col:r.col,hub:r.hub,price:r.price,q:r.q,pax:r.pax,routes:r.r.map(([a,b,f])=>({a,b,f,war:0,bad:0}))}))}
 function fresh(){return{v:3,name:'',code:'AM',col:COLORS[0],cash:120000,rep:50,pax:0,t:360,lastDay:0,speed:1,bases:['DIY'],routes:[],
  planes:[{id:1,code:'AM101',type:'atr',route:null,at:'DIY',state:'turn',timer:0,prog:0,dur:0,leg:null,cond:100}],
- units:{sa:0,dm:0,ik:0,il:0,gg:0},done:[],mods:[],delay:{},cat3:false,nextEvent:1260,nextCrisis:2600,nextCharter:1700,seq:102,rseq:1,pseq:2,lastEv:'',started:false,
+ units:{sa:0,dm:0,ik:0,il:0,gg:0},done:[],mods:[],delay:{},cat3:false,nextEvent:1260,nextCrisis:5760,nextCharter:1700,nextNews:1500,tension:null,news:[],seq:102,rseq:1,pseq:2,lastEv:'',started:false,
  today:{rev:0,cost:0,pax:0},hist:[],rate:0,saved:0,qi:0,rivals:mkRivals(),closed:{},fuel:1,fuelHist:[1],hedge:0,hedgeRate:1,loan:0,debtDays:0,
  combo:0,best:0,lvlSeen:1,rankSeen:5,sound:true,login:{d:'',s:0},market:[],stats:{kicked:0,charters:0,aog:0},over:false}}
 let S;
@@ -502,7 +505,7 @@ function loadFactor(a,b,price,r){
   const n=r?Math.max(1,nOn(r.id)):1,own=Math.max(.4,1-.12*(n-1)),comp=r&&rivalsOn(a,b).length?Math.min(1,share(r)*1.6):1;
   return Math.max(.12,Math.min(.98,cd*rf*pe*dm*own*comp*(.9+Math.random()*.2)));
 }
-function legCost(d,T,a,b){return d*T.fuel*(1-.06*S.units.sa)*fuelMult()+(1000+6*T.seats)*(intl(a,b)?1.6:1)*(1-.05*S.units.ik)}
+function legCost(d,T,a,b){return d*T.fuel*(1-.06*S.units.sa)*fuelMult()+(1000+6*T.seats)*(intl(a,b)?1.6:1)*(1-.05*S.units.ik)*(1+mod('cost'))}
 function ranking(){return [...S.rivals.map(r=>({id:r.id,n:r.n,col:r.col,pax:r.pax,routes:r.routes.length})),{id:'ME',n:S.name||'Senin şirketin',col:S.col,pax:S.pax,routes:S.routes.length}].sort((a,b)=>b.pax-a.pax)}
 const myRank=()=>ranking().findIndex(x=>x.id==='ME')+1;
 
@@ -579,14 +582,16 @@ function step(dm){
     if(p.state==='fly'){p.prog+=dm/p.dur;if(p.prog>=1)land(p)}
   }
   checkMissions();
-  if(S.t>=S.nextEvent){S.nextEvent=S.t+900+Math.random()*420;triggerEvent()}
-  if(S.t>=S.nextCrisis){S.nextCrisis=S.t+2880+Math.random()*4320;crisis()}
+  if(S.t>=S.nextEvent){S.nextEvent=S.t+1100+Math.random()*600;triggerEvent()}
+  if(S.t>=S.nextNews){S.nextNews=S.t+1300+Math.random()*900;news()}
+  if(S.tension&&S.t>=S.tension.u){resolveTension()}
+  if(S.t>=S.nextCrisis){S.nextCrisis=S.t+8640+Math.random()*5760;if(!S.tension&&!Object.keys(S.closed).some(closedReg))tension()}
   if(S.t>=S.nextCharter){S.nextCharter=S.t+1200+Math.random()*1200;charter()}
 }
 function newDay(day){
   const m=S.planes.reduce((s,p)=>s+TYPES[p.type].price*.0015*(p.cond<40?1.6:1),0);spend(m);
-  const int=Math.round(S.loan*.015);if(int)spend(int);
-  S.fuel=Math.max(.75,Math.min(1.45,S.fuel+(Math.random()-.48)*.12));S.fuelHist.push(S.fuel);if(S.fuelHist.length>10)S.fuelHist.shift();
+  const int=Math.round(S.loan*(.015+mod('rate')));if(int)spend(int);
+  S.fuel=Math.max(.7,Math.min(1.6,S.fuel+(1-S.fuel)*.08+(Math.random()-.5)*.07));S.fuelHist.push(S.fuel);if(S.fuelHist.length>10)S.fuelHist.shift();
   S.hist.push({d:day,rev:S.today.rev,cost:S.today.cost,pax:S.today.pax});if(S.hist.length>7)S.hist.shift();
   S.rate=Math.max(0,(S.today.rev-S.today.cost)/1440);S.today={rev:0,cost:0,pax:0};S.mods=S.mods.filter(x=>x.u>S.t);
   rivalAI(day);refreshMarket();
@@ -634,10 +639,9 @@ function gameOver(){
 }
 
 /* ================= CRISES / CHARTERS / EVENTS ================= */
-function crisis(){
-  const keys=Object.keys(REGIONS).filter(k=>!closedReg(k));if(!keys.length)return;
-  const sv=served(),mine=keys.filter(k=>REGIONS[k].c.some(c=>sv.includes(c)));
-  const k=mine.length&&Math.random()<.6?pick(mine):pick(keys),R=REGIONS[k],dur=Math.round(2880+Math.random()*5760);
+function pickRegion(){const keys=Object.keys(REGIONS).filter(k=>!closedReg(k));if(!keys.length)return null;const sv=served(),mine=keys.filter(k=>REGIONS[k].c.some(c=>sv.includes(c)));return mine.length&&Math.random()<.6?pick(mine):pick(keys)}
+function crisis(kk){
+  const k=kk||pickRegion();if(!k)return;const R=REGIONS[k],dur=Math.round(2880+Math.random()*4320);
   S.closed[k]=S.t+dur;
   const div=[];S.planes.forEach(p=>{if(p.state==='fly'&&p.leg&&R.c.includes(p.leg.to)&&!R.c.includes(p.leg.from)){const L=p.leg;p.leg={from:L.to,to:L.from,d:L.d,divert:true};p.prog=Math.max(0,1-p.prog);div.push(p.code)}});
   const affected=S.planes.filter(p=>{const r=route(p.route);return r&&(R.c.includes(r.a)||R.c.includes(r.b))});
@@ -663,6 +667,57 @@ function charter(){
     (ok.length?ok.map((p,i)=>optBtn(i,`${p.code} · ${TYPES[p.type].n}`,`${CM[p.at].n} → ${CM[to].n} · ${nf.format(dist(p.at,to))} km · Ödeme <b>${money(pay(p))}</b>`)).join(''):`<p class="mut">Şu an yerde, yeterli koltuk ve menzile sahip uygun uçağın yok. Büyük uçaklar daha çok charter kapar.</p>`)+
     optBtn(9,'Teklifi geri çevir','',false,1),h);
 }
+
+function logNews(t,e){S.news.unshift({d:Math.floor(S.t/1440)+1,t,e});S.news.length=Math.min(S.news.length,8)}
+function newsModal(title,text,eff,opts,fact){logNews(title,eff.replace(/<[^>]+>/g,''));snd('tap');
+  openModal(`<div class="kicker r">Son dakika · Oyun durdu</div><h2>${title}</h2><p>${text}</p><div class="fact" style="margin-top:0;margin-bottom:6px"><b>Etkisi:</b> ${eff}</div>`+(opts?opts.map((o,i)=>optBtn(i,o[0],o[1]+(o[2]&&S.cash<o[2]?' · Yetersiz kasa':''),o[2]&&S.cash<o[2],i>0)).join(''):optBtn(0,'Anladım'))+(fact?`<div class="fact"><b>Biliyor muydun?</b> ${fact}</div>`:''),
+  opts?opts.map(o=>()=>{o[3]();feed(`<span class="y">${title}:</span> ${o[0]}`)}):[()=>{}])}
+function tension(){
+  const k=pickRegion();if(!k)return;const R=REGIONS[k];S.tension={k,u:S.t+1440+Math.random()*1440};const eff=fuelShock(1.12);
+  const aff=S.planes.filter(p=>{const r=route(p.route);return r&&(R.c.includes(r.a)||R.c.includes(r.b))});
+  newsModal(`${R.n}’da gerilim tırmanıyor`,`Bölgedeki ülkeler arasında askerî hareketlilik bildiriliyor. Uzmanlar, durum kötüleşirse ${R.c.slice(0,3).map(c=>CM[c].n).join(', ')} çevresindeki hava sahasının sivil uçuşlara kapanabileceğini söylüyor. Petrol piyasası tedirgin.`,
+    `${eff} · 1–2 gün içinde hava sahası kapanabilir`+(aff.length?` · Bölgeye uçan ${aff.length} uçağın var`:''),
+    [['Bölgedeki uçakları şimdiden çek',aff.length?`${aff.length} uçak boşa alınır · İtibar +1`:'Bölgede uçağın yok',0,()=>{aff.forEach(p=>p.route=null);if(aff.length)rep(1)}],['Bekle ve gör','Hava sahası kapanırsa uçakların yerde bekler',0,()=>{}]],
+    'Havayolları çatışma riski olan bölgeleri yakından izler. Örneğin Avrupa Birliği Havacılık Emniyeti Ajansı (EASA), riskli hava sahaları için Çatışma Bölgesi Bilgi Bültenleri (CZIB) yayımlar.');
+}
+function resolveTension(){const k=S.tension.k,R=REGIONS[k];S.tension=null;
+  if(Math.random()<.45){fuelShock(1.06);crisis(k)}
+  else{const eff=fuelShock(.93);logNews(`${R.n}’da gerilim düştü`,eff.replace(/<[^>]+>/g,''));toast(`${R.n}’da diplomasi kazandı, gerilim düştü · yakıt ucuzladı`);snd('up');feed(`<span class="g">Gerilim düştü:</span> ${R.n}`)}}
+const TOURIST=['AYT','BJV','DLM','IZM','GZP'];
+const NEWS=[
+ {id:'cut',ok:()=>S.fuel<1.4,run(){newsModal('Petrol üreticileri üretimi kısıyor','Petrol üreticisi ülkeler, fiyatları desteklemek için günlük üretimi azaltma kararı aldı. Jet yakıtı fiyatları yükselişe geçti.',fuelShock(1.15),null,'Jet yakıtı ham petrolden üretildiği için petrol fiyatındaki her artış havayollarının maliyetine hızla yansır.')}},
+ {id:'more',ok:()=>S.fuel>.8,run(){newsModal('Petrol fiyatları düşüşte','Petrol üreticileri üretimi artırıyor ve küresel talep yavaşladı. Ham petrolün varil fiyatı geriledi.',fuelShock(.88))}},
+ {id:'peace',ok:()=>Object.keys(S.closed).some(closedReg),run(){const k=pick(Object.keys(S.closed).filter(closedReg)),R=REGIONS[k];S.closed[k]=Math.min(S.closed[k],S.t+720);
+   newsModal(`${R.n} için barış görüşmeleri sonuç verdi`,`Taraflar ateşkeste anlaştı. Yetkililer ${R.n} hava sahasının 12 saat içinde sivil uçuşlara açılacağını açıkladı.`,`${fuelShock(.92)} · ${R.n} 12 saat içinde açılıyor`)}},
+ {id:'tour',ok:()=>served().some(c=>TOURIST.includes(c)),run(){TOURIST.forEach(c=>S.mods.push({k:'demand',v:.25,u:S.t+4320,c}));
+   newsModal('Turizmde rekor sezon','Avrupa’dan Türkiye’nin sahil şehirlerine rezervasyonlar rekor kırıyor.','Antalya, Bodrum, Dalaman, İzmir ve Alanya hatlarında 3 gün talep +%25')}},
+ {id:'cup',ok:()=>true,run(){const c=pick(CITIES.filter(x=>!x.tr&&x.d>=.8&&!isClosed(x.id)));S.mods.push({k:'demand',v:.5,u:S.t+4320,c:c.id});
+   newsModal(`${c.n}’da dev spor turnuvası`,`${c.n}, büyük bir uluslararası turnuvaya ev sahipliği yapıyor. Taraftarlar uçak bileti arıyor.`,`${c.n} hatlarında 3 gün talep +%50${S.routes.some(r=>r.a===c.id||r.b===c.id)?'':' · Bu şehre henüz hattın yok, fırsatı kaçırma!'}`)}},
+ {id:'visa',ok:()=>true,run(){const c=pick(CITIES.filter(x=>!x.tr&&!isClosed(x.id)&&x.k!=='Avrupa'));S.mods.push({k:'demand',v:.35,u:S.t+7200,c:c.id});
+   newsModal(`${c.n} ile vizeler kalkıyor`,`Türkiye ile ${c.n}’ın bulunduğu ülke arasında vize muafiyeti anlaşması imzalandı.`,`${c.n} hatlarında 5 gün talep +%35`)}},
+ {id:'rec',ok:()=>true,run(){S.mods.push({k:'demand',v:-.15,u:S.t+2880});
+   newsModal('Küresel ekonomide durgunluk sinyali','Piyasalarda satış dalgası var; tüketiciler tatil ve iş seyahati harcamalarını kısıyor.','2 gün boyunca tüm hatlarda talep −%15')}},
+ {id:'atc',ok:()=>served().some(c=>EUROPE.includes(c)),run(){EUROPE.forEach(c=>S.delay[c]=Math.max(S.delay[c]||0,S.t+240));
+   newsModal('Avrupa’da hava trafik kontrolörleri grevde','Birçok Avrupa ülkesinde hava trafik kontrolörleri iş bıraktı; kalkış slotları iptal ediliyor.','Avrupa şehirlerinden kalkışlar 4 saat gecikiyor',null,'Hava trafik kontrolörleri uçakları güvenli aralıklarla yönetir. Grevlerde kapasite düştüğü için havalimanları kalkış sayısını sınırlar.')}},
+ {id:'cyber',ok:()=>S.routes.length>0,run(){
+   newsModal('Rezervasyon sistemine siber saldırı','Şirketinin online bilet satış sistemi saldırı sonrası yavaşladı; yolcular bilet alamıyor.','Hızlı müdahale etmezsen 1 gün talep −%30',
+   [['Siber güvenlik ekibini çağır','−$25K · Sistem hemen düzelir',25000,()=>spend(25000)],['Kendiliğinden düzelmesini bekle','1 gün talep −%30 · İtibar −3',0,()=>{S.mods.push({k:'demand',v:-.3,u:S.t+1440});rep(-3)}]])}},
+ {id:'saf',ok:()=>mod('fuel')>=0,run(){
+   newsModal('Sürdürülebilir havacılık yakıtı teşviki','Hükümet, sürdürülebilir havacılık yakıtı (SAF) kullanan havayollarına destek veriyor.','Katılırsan 5 gün yakıt gideri −%10 ve itibar artışı',
+   [['Programa katıl','−$40K · 5 gün yakıt −%10 · İtibar +3',40000,()=>{spend(40000);S.mods.push({k:'fuel',v:-.1,u:S.t+7200});rep(3)}],['Şimdilik katılma','Hiçbir şey değişmez',0,()=>{}]],
+   'SAF, atık yağlar ve bitkisel hammaddeler gibi kaynaklardan üretilen ve normal jet yakıtıyla karıştırılarak kullanılabilen bir yakıttır.')}},
+ {id:'sale',ok:()=>mod('pprice')===0,run(){S.mods.push({k:'pprice',v:-.15,u:S.t+2880});
+   newsModal('Uçak üreticisinden kampanya','Uçak üreticileri sipariş toplamak için yeni uçaklarda indirim başlattı.','2 gün boyunca Mağaza’daki yeni uçaklar %15 indirimli!')}},
+ {id:'supply',ok:()=>mod('pprice')===0,run(){S.mods.push({k:'pprice',v:.12,u:S.t+4320});
+   newsModal('Tedarik zincirinde sorun','Motor ve parça tedarikindeki gecikmeler yeni uçak teslimatlarını yavaşlatıyor.','3 gün boyunca yeni uçak fiyatları +%12',null,'Son yıllarda motor ve parça sıkıntısı nedeniyle birçok havayolu uçak teslimatlarını geç aldı.')}},
+ {id:'fx',ok:()=>mod('cost')===0,run(){S.mods.push({k:'cost',v:.15,u:S.t+4320});
+   newsModal('Kurda sert dalgalanma','Dolar kısa sürede sert yükseldi. Dövizle ödenen meydan, bakım ve ekip giderleri arttı.','3 gün boyunca sefer başı meydan ve ekip giderleri +%15')}},
+ {id:'rates',ok:()=>S.loan>0&&mod('rate')===0,run(){S.mods.push({k:'rate',v:.01,u:S.t+7200});
+   newsModal('Merkez bankası faiz artırdı','Enflasyonla mücadele için faizler yükseltildi; bankalar kredi maliyetlerini artırıyor.','5 gün boyunca kredi faizin günlük %1,5’ten %2,5’e çıkıyor')}},
+ {id:'bust',ok:()=>S.rivals.some(r=>r.routes.length>=4),run(){const rv=pick(S.rivals.filter(r=>r.routes.length>=4)),n=Math.floor(rv.routes.length/2),gone=rv.routes.splice(0,n);rv.q=Math.max(30,rv.q-8);drawStatic();confetti();
+   newsModal(`${esc(rv.n)} mali sıkıntıda`,`${esc(rv.n)} borçlarını ödemekte zorlanıyor ve ${n} hattını kapattı: ${gone.map(rr=>CM[rr.a].n+' ⇄ '+CM[rr.b].n).join(', ')}.`,'Bu hatlarda rakip baskısı kalktı; boşluğu doldurmak için harika bir fırsat')}}
+];
+function news(){const pool=NEWS.filter(n=>n.id!==S.lastNews&&n.ok());if(!pool.length)return;const n=pick(pool);S.lastNews=n.id;n.run();if(tab==='market')renderPanel()}
 const readyPlanes=()=>S.planes.filter(p=>p.route&&p.state==='turn');
 const contested=()=>S.routes.filter(r=>nOn(r.id)>0&&rivalsOn(r.a,r.b).length);
 const EVENTS=[
@@ -860,10 +915,10 @@ function renderPanel(){
     h+=S.market.length?S.market.map(o=>{const T=TYPES[o.type],deal=o.price<T.price*.5;return `<div class="card"><div class="row"><h2>${T.n}</h2>${deal?'<span class="tag hot">Fırsat!</span>':'<span class="tag">İkinci el</span>'}</div>
       <div class="spec">${T.seats} koltuk · ${nf.format(T.rng)} km menzil · kondisyon <b style="color:${condCol(o.cond)}">%${o.cond}</b></div>
       <div class="row"><span><span class="old">${money(T.price)}</span><span class="price">${money(o.price)}</span></span><button data-act="buyused" data-id="${o.id}" data-cost="${o.price}">Satın al</button></div></div>`}).join(''):`<div class="card empty">Yeni ilanlar yarın gelecek.</div>`;
-    h+=`<div class="sec">Yeni uçaklar <span>kondisyon %100</span></div>`;
-    h+=Object.entries(TYPES).map(([k,T])=>`<div class="card"><div class="row"><h2>${T.n} ${T.w?'<span class="tag w">Geniş gövde</span>':''}</h2><span class="price">${money(T.price)}</span></div>
+    h+=`<div class="sec">Yeni uçaklar <span>${mod('pprice')<0?'<b class="g">İndirim var!</b>':mod('pprice')>0?'<b class="r">Fiyatlar yüksek</b>':'kondisyon %100'}</span></div>`;
+    const pm=mod('pprice');h+=Object.entries(TYPES).map(([k,T])=>`<div class="card"><div class="row"><h2>${T.n} ${T.w?'<span class="tag w">Geniş gövde</span>':''}</h2><span>${pm?`<span class="old">${money(T.price)}</span>`:''}<span class="price" style="${pm<0?'color:var(--good)':pm>0?'color:var(--bad)':''}">${money(ppx(T))}</span></span></div>
       <div class="spec">${T.seats} koltuk · ${nf.format(T.spd)} km/sa · ${nf.format(T.rng)} km menzil · yakıt ${String(T.fuel).replace('.',',')} $/km</div>
-      ${T.lvl>L?`<button disabled style="width:100%">Şirket Seviye ${T.lvl} gerekli</button>`:`<button style="width:100%" data-act="buy" data-type="${k}" data-cost="${T.price}">Satın al · ${CM[S.bases[0]].n}’a teslim</button>`}</div>`).join('');
+      ${T.lvl>L?`<button disabled style="width:100%">Şirket Seviye ${T.lvl} gerekli</button>`:`<button style="width:100%" data-act="buy" data-type="${k}" data-cost="${ppx(T)}">Satın al · ${CM[S.bases[0]].n}’a teslim</button>`}</div>`).join('');
   }
   if(tab==='routes'){
     if(!S.bases.includes(fFrom))fFrom=S.bases[0];
@@ -892,8 +947,9 @@ function renderPanel(){
     const fh=S.fuelHist,fm=Math.max(...fh);
     h+=`<div class="sec">Yakıt fiyatı <span>1,00 = normal</span></div><div class="card"><div class="row"><span class="price" style="color:${S.fuel>1.1?'var(--bad)':S.fuel<.9?'var(--good)':'var(--ink)'}">${fx2(S.fuel)}</span><span class="mut">${S.hedge>S.t?`Hedging aktif (${fx2(S.hedgeRate)}) · ${hrs(S.hedge-S.t)}`:'Hedging yok'}</span></div>
       <div style="display:flex;gap:4px;align-items:flex-end;height:60px;margin-top:8px">${fh.map(v=>`<i style="flex:1;height:${v/fm*100}%;border-radius:3px 3px 0 0;background:${v>1.1?'var(--bad)':v<.9?'var(--good)':'#4a6aa8'}"></i>`).join('')}</div><div class="st" style="margin:4px 0 0">Son ${fh.length} gün</div></div>`;
+    h+=`<div class="sec">Son haberler</div><div class="card">${S.news.length?S.news.map(n=>`<div style="margin-bottom:8px"><b>${n.t}</b><div class="st" style="margin:0">Gün ${n.d} · ${n.e}</div></div>`).join(''):'<span class="mut">Henüz haber yok.</span>'}</div>`;
     const cl=Object.keys(S.closed).filter(closedReg);
-    h+=`<div class="sec">Kriz haritası</div><div class="card">${cl.length?cl.map(k=>`<div class="row" style="margin-bottom:6px"><b class="r">${REGIONS[k].n}</b><span class="mut">${REGIONS[k].c.map(c=>CM[c].n).join(', ')} · ${hrs(S.closed[k]-S.t)} kaldı</span></div>`).join(''):'<span class="mut">Şu an kapalı hava sahası yok.</span>'}</div>`;
+    h+=`<div class="sec">Kriz haritası</div><div class="card">${S.tension?`<div class="row" style="margin-bottom:6px"><b class="y">Gerilim: ${REGIONS[S.tension.k].n}</b><span class="mut">hava sahası kapanabilir</span></div>`:''}${cl.length?cl.map(k=>`<div class="row" style="margin-bottom:6px"><b class="r">${REGIONS[k].n}</b><span class="mut">${REGIONS[k].c.map(c=>CM[c].n).join(', ')} · ${hrs(S.closed[k]-S.t)} kaldı</span></div>`).join(''):(S.tension?'':'<span class="mut">Şu an kapalı hava sahası yok.</span>')}</div>`;
   }
   if(tab==='company'){
     h+=`<div class="seg" style="margin-top:4px">${[['units','Birimler'],['missions','Görevler'],['bank','Banka'],['report','Rapor']].map(([k,n])=>`<button data-act="sub" data-s="${k}" aria-pressed="${sub===k}">${n}</button>`).join('')}</div>`;
@@ -954,7 +1010,7 @@ function nameModal(){
 }
 function welcome(){openModal(`<div class="kicker">${esc(S.name)}</div><h2>Kalkışa hazırlan</h2>
 <p>Diyarbakır’dan tek bir ATR 72 ve ${money(S.cash)} ile başlıyorsun. 4 rakip havayolu pazarı paylaşıyor; hedefin sıralamada 1. olmak.</p>
-<ol class="steps"><li><b>Hatlar</b>’dan ilk hattını aç. Rakipsiz hatlar daha kârlıdır.</li><li>Kazandıkça <b>Mağaza</b>’dan uçak al; ikinci el fırsatları kaçırma.</li><li>Rakipler kârlı hatlarına girecek: fiyat, kampanya ve sefer sayısıyla karşılık ver.</li><li>Çatışma çıkan bölgelerin hava sahası kapanır; o hatlardaki uçaklarını başka hatlara çek.</li><li>Bakımları aksatma, kasanı eksiye düşürme.</li></ol>
+<ol class="steps"><li><b>Hatlar</b>’dan ilk hattını aç. Rakipsiz hatlar daha kârlıdır.</li><li>Kazandıkça <b>Mağaza</b>’dan uçak al; ikinci el fırsatları kaçırma.</li><li>Rakipler kârlı hatlarına girecek: fiyat, kampanya ve sefer sayısıyla karşılık ver.</li><li>Son dakika haberlerini takip et: gerilimler yakıt fiyatını yükseltir, bazen hava sahası kapanır.</li><li>Bakımları aksatma, kasanı eksiye düşürme.</li></ol>
 <button data-act="mopt" data-i="0" style="width:100%">Kalkışa hazırım</button>`,[()=>{S.started=true;dailyReward();if(!S.routes.length)setTimeout(()=>setTab('routes'),0)}])}
 function dailyReward(){
   const d=new Date(),key=`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;if(S.login.d===key)return;
@@ -998,7 +1054,7 @@ document.addEventListener('click',ev=>{
   else if(a==='zout')zoomAt(1.6);
   else if(a==='vtr')setView(TRV.cx,TRV.cy,TRV.w);
   else if(a==='vworld')setView(WORLD.cx,WORLD.cy,WORLD.w);
-  else if(a==='buy'){const T=TYPES[b.dataset.type];if(S.cash<T.price)return;S.cash-=T.price;const p=addPlane(b.dataset.type,100);snd('buy');confetti();feed(`<span class="g">Yeni uçak:</span> ${p.code} ${T.n}`);toast(`${p.code} filoya katıldı! Filo’dan bir hatta ata.`);renderPanel();save()}
+  else if(a==='buy'){const T=TYPES[b.dataset.type],pr=ppx(T);if(S.cash<pr)return;S.cash-=pr;const p=addPlane(b.dataset.type,100);snd('buy');confetti();feed(`<span class="g">Yeni uçak:</span> ${p.code} ${T.n}`);toast(`${p.code} filoya katıldı! Filo’dan bir hatta ata.`);renderPanel();save()}
   else if(a==='buyused'){const o=S.market.find(x=>x.id===b.dataset.id);if(!o||S.cash<o.price)return;S.cash-=o.price;S.market=S.market.filter(x=>x!==o);const p=addPlane(o.type,o.cond);snd('buy');feed(`<span class="g">İkinci el uçak:</span> ${p.code} ${TYPES[o.type].n} · kondisyon %${o.cond}`);toast(`${p.code} filoya katıldı!`);renderPanel();save()}
   else if(a==='sell'){const p=S.planes.find(x=>x.id===+b.dataset.plane);if(!p||S.planes.length<2||p.state==='fly')return;const v=sellValue(p);S.cash+=v;S.planes=S.planes.filter(x=>x!==p);feed(`${p.code} satıldı <span class="g">+${money(v)}</span>`);renderPanel();save()}
   else if(a==='mx'){const p=S.planes.find(x=>x.id===+b.dataset.plane);if(!p||p.state!=='turn')return;const c=mxCost(p);if(S.cash<c)return;spend(c);p.state='ground';p.timer=mxTime(p);p.mx=true;p.cond=100;snd('tap');feed(`${p.code} bakıma girdi · ${hrs(p.timer)}`);renderPanel();save()}
