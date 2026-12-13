@@ -5,6 +5,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -39,6 +42,14 @@ jobs:
         with:
           name: AerolManage-Air-test-apk
           path: android/app/build/outputs/apk/debug/*.apk
+
+      - name: APK'yi Releases sayfasına koy (telefondan doğrudan indirme)
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk AerolManage-Air-test.apk
+          gh release delete test-apk --yes --cleanup-tag || true
+          gh release create test-apk AerolManage-Air-test.apk --title "AerolManage Air test APK (sürüm ${{ github.run_number }})" --notes "Telefona doğrudan kurulabilen test sürümü." --prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       - name: Play Store paketi (AAB, imzalı)
         if: ${{ env.HAS_KEY == 'true' }}
