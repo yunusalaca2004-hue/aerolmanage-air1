@@ -54,6 +54,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
+      - name: İmzasız Play Store paketi (anahtar GitHub'da yoksa)
+        if: ${{ env.HAS_KEY != 'true' }}
+        working-directory: android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          ./gradlew bundleRelease
+          mkdir -p $RUNNER_TEMP/out && cp app/build/outputs/bundle/release/app-release.aab $RUNNER_TEMP/out/AerolManage-Air-imzasiz.aab
+          cd $RUNNER_TEMP/out && git init -q -b imzasiz && git add . && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "imzasiz aab ${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" imzasiz:imzasiz
+
       - name: Play Store paketi (AAB, imzalı)
         if: ${{ env.HAS_KEY == 'true' }}
         working-directory: android
