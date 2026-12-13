@@ -266,21 +266,125 @@ const CITIES=[
  {id:'JFK',n:'New York',lat:40.64,lon:-73.78,d:1,k:'Kuzey Amerika'},
  {id:'YYZ',n:'Toronto',lat:43.68,lon:-79.63,d:.75,k:'Kuzey Amerika'},
  {id:'LAX',n:'Los Angeles',lat:33.94,lon:-118.41,d:.85,k:'Kuzey Amerika'},
- {id:'GRU',n:'São Paulo',lat:-23.43,lon:-46.47,d:.75,k:'Güney Amerika'}
+ {id:'GRU',n:'São Paulo',lat:-23.43,lon:-46.47,d:.75,k:'Güney Amerika'},
+ {id:'SAW',n:'Sabiha Gökçen',lat:40.9,lon:29.31,d:0.9,tr:1,k:'Asya'},
+ {id:'YEI',n:'Bursa',lat:40.26,lon:29.56,d:0.6,tr:1,k:'Asya'},
+ {id:'TEQ',n:'Tekirdağ',lat:41.14,lon:27.92,d:0.45,tr:1,k:'Avrupa'},
+ {id:'CKZ',n:'Çanakkale',lat:40.14,lon:26.43,d:0.5,tr:1,k:'Avrupa'},
+ {id:'EDO',n:'Edremit',lat:39.55,lon:27.01,d:0.5,tr:1,k:'Asya'},
+ {id:'AOE',n:'Eskişehir',lat:39.81,lon:30.52,d:0.5,tr:1,k:'Asya'},
+ {id:'KZR',n:'Kütahya',lat:39.11,lon:30.13,d:0.45,tr:1,k:'Asya'},
+ {id:'USQ',n:'Uşak',lat:38.68,lon:29.47,d:0.45,tr:1,k:'Asya'},
+ {id:'DNZ',n:'Denizli',lat:37.79,lon:29.7,d:0.6,tr:1,k:'Asya'},
+ {id:'ISE',n:'Isparta',lat:37.86,lon:30.37,d:0.5,tr:1,k:'Asya'},
+ {id:'GZP',n:'Alanya',lat:36.3,lon:32.3,d:0.65,tr:1,k:'Asya'},
+ {id:'NAV',n:'Kapadokya',lat:38.77,lon:34.53,d:0.6,tr:1,k:'Asya'},
+ {id:'ONQ',n:'Zonguldak',lat:41.51,lon:32.09,d:0.45,tr:1,k:'Asya'},
+ {id:'KFS',n:'Kastamonu',lat:41.31,lon:33.8,d:0.45,tr:1,k:'Asya'},
+ {id:'NOP',n:'Sinop',lat:42.02,lon:35.07,d:0.45,tr:1,k:'Asya'},
+ {id:'MZH',n:'Amasya',lat:40.83,lon:35.52,d:0.45,tr:1,k:'Asya'},
+ {id:'TJK',n:'Tokat',lat:40.31,lon:36.37,d:0.45,tr:1,k:'Asya'},
+ {id:'VAS',n:'Sivas',lat:39.81,lon:36.9,d:0.55,tr:1,k:'Asya'},
+ {id:'OGU',n:'Ordu-Giresun',lat:40.97,lon:38.08,d:0.6,tr:1,k:'Asya'},
+ {id:'RZV',n:'Rize-Artvin',lat:41.17,lon:40.85,d:0.6,tr:1,k:'Asya'},
+ {id:'ERC',n:'Erzincan',lat:39.71,lon:39.53,d:0.5,tr:1,k:'Asya'},
+ {id:'EZS',n:'Elazığ',lat:38.61,lon:39.29,d:0.55,tr:1,k:'Asya'},
+ {id:'KCM',n:'Kahramanmaraş',lat:37.54,lon:36.95,d:0.55,tr:1,k:'Asya'},
+ {id:'ADF',n:'Adıyaman',lat:37.73,lon:38.47,d:0.5,tr:1,k:'Asya'},
+ {id:'MQM',n:'Mardin',lat:37.22,lon:40.63,d:0.6,tr:1,k:'Asya'},
+ {id:'BAL',n:'Batman',lat:37.93,lon:41.12,d:0.55,tr:1,k:'Asya'},
+ {id:'SXZ',n:'Siirt',lat:37.98,lon:41.84,d:0.45,tr:1,k:'Asya'},
+ {id:'NKT',n:'Şırnak',lat:37.36,lon:42.06,d:0.45,tr:1,k:'Asya'},
+ {id:'BGG',n:'Bingöl',lat:38.86,lon:40.59,d:0.45,tr:1,k:'Asya'},
+ {id:'MSR',n:'Muş',lat:38.75,lon:41.66,d:0.45,tr:1,k:'Asya'},
+ {id:'KSY',n:'Kars',lat:40.56,lon:43.12,d:0.55,tr:1,k:'Asya'},
+ {id:'AJI',n:'Ağrı',lat:39.65,lon:43.03,d:0.5,tr:1,k:'Asya'},
+ {id:'IGD',n:'Iğdır',lat:39.98,lon:43.88,d:0.45,tr:1,k:'Asya'},
+ {id:'YKO',n:'Hakkari',lat:37.55,lon:44.24,d:0.45,tr:1,k:'Asya'},
+ {id:'VIE',n:'Viyana',lat:48.11,lon:16.57,d:0.85,k:'Avrupa'},
+ {id:'ZRH',n:'Zürih',lat:47.46,lon:8.55,d:0.85,k:'Avrupa'},
+ {id:'MUC',n:'Münih',lat:48.35,lon:11.79,d:0.9,k:'Avrupa'},
+ {id:'DUS',n:'Düsseldorf',lat:51.29,lon:6.77,d:0.85,k:'Avrupa'},
+ {id:'HAM',n:'Hamburg',lat:53.63,lon:9.99,d:0.8,k:'Avrupa'},
+ {id:'STR',n:'Stuttgart',lat:48.69,lon:9.22,d:0.8,k:'Avrupa'},
+ {id:'CGN',n:'Köln',lat:50.87,lon:7.14,d:0.8,k:'Avrupa'},
+ {id:'BRU',n:'Brüksel',lat:50.9,lon:4.48,d:0.8,k:'Avrupa'},
+ {id:'BCN',n:'Barselona',lat:41.3,lon:2.08,d:0.85,k:'Avrupa'},
+ {id:'MXP',n:'Milano',lat:45.63,lon:8.72,d:0.85,k:'Avrupa'},
+ {id:'ATH',n:'Atina',lat:37.94,lon:23.94,d:0.8,k:'Avrupa'},
+ {id:'CPH',n:'Kopenhag',lat:55.62,lon:12.65,d:0.75,k:'Avrupa'},
+ {id:'ARN',n:'Stockholm',lat:59.65,lon:17.92,d:0.75,k:'Avrupa'},
+ {id:'OSL',n:'Oslo',lat:60.19,lon:11.1,d:0.7,k:'Avrupa'},
+ {id:'DUB',n:'Dublin',lat:53.42,lon:-6.27,d:0.7,k:'Avrupa'},
+ {id:'LIS',n:'Lizbon',lat:38.77,lon:-9.13,d:0.75,k:'Avrupa'},
+ {id:'WAW',n:'Varşova',lat:52.17,lon:20.97,d:0.75,k:'Avrupa'},
+ {id:'PRG',n:'Prag',lat:50.1,lon:14.26,d:0.75,k:'Avrupa'},
+ {id:'BUD',n:'Budapeşte',lat:47.43,lon:19.26,d:0.75,k:'Avrupa'},
+ {id:'OTP',n:'Bükreş',lat:44.57,lon:26.08,d:0.7,k:'Avrupa'},
+ {id:'SOF',n:'Sofya',lat:42.7,lon:23.41,d:0.65,k:'Avrupa'},
+ {id:'BEG',n:'Belgrad',lat:44.82,lon:20.31,d:0.65,k:'Avrupa'},
+ {id:'SJJ',n:'Saraybosna',lat:43.82,lon:18.33,d:0.65,k:'Avrupa'},
+ {id:'SKP',n:'Üsküp',lat:41.96,lon:21.62,d:0.6,k:'Avrupa'},
+ {id:'ECN',n:'Ercan',lat:35.15,lon:33.5,d:0.7,k:'Asya'},
+ {id:'BEY',n:'Beyrut',lat:33.82,lon:35.49,d:0.7,k:'Asya'},
+ {id:'AMM',n:'Amman',lat:31.72,lon:35.99,d:0.7,k:'Asya'},
+ {id:'BGW',n:'Bağdat',lat:33.26,lon:44.23,d:0.7,k:'Asya'},
+ {id:'KWI',n:'Kuveyt',lat:29.24,lon:47.97,d:0.7,k:'Asya'},
+ {id:'BAH',n:'Bahreyn',lat:26.27,lon:50.63,d:0.65,k:'Asya'},
+ {id:'MCT',n:'Maskat',lat:23.59,lon:58.28,d:0.65,k:'Asya'},
+ {id:'AUH',n:'Abu Dabi',lat:24.43,lon:54.65,d:0.8,k:'Asya'},
+ {id:'MED',n:'Medine',lat:24.55,lon:39.7,d:0.8,k:'Asya'},
+ {id:'TAS',n:'Taşkent',lat:41.26,lon:69.28,d:0.7,k:'Asya'},
+ {id:'ALA',n:'Almatı',lat:43.35,lon:77.04,d:0.7,k:'Asya'},
+ {id:'NQZ',n:'Astana',lat:51.02,lon:71.47,d:0.6,k:'Asya'},
+ {id:'ASB',n:'Aşkabat',lat:37.99,lon:58.36,d:0.55,k:'Asya'},
+ {id:'FRU',n:'Bişkek',lat:43.06,lon:74.48,d:0.55,k:'Asya'},
+ {id:'ISB',n:'İslamabad',lat:33.55,lon:72.83,d:0.65,k:'Asya'},
+ {id:'KHI',n:'Karaçi',lat:24.91,lon:67.16,d:0.7,k:'Asya'},
+ {id:'BOM',n:'Mumbai',lat:19.09,lon:72.87,d:0.85,k:'Asya'},
+ {id:'DAC',n:'Dakka',lat:23.84,lon:90.4,d:0.7,k:'Asya'},
+ {id:'KUL',n:'Kuala Lumpur',lat:2.74,lon:101.71,d:0.8,k:'Asya'},
+ {id:'CGK',n:'Cakarta',lat:-6.13,lon:106.66,d:0.8,k:'Asya'},
+ {id:'HKG',n:'Hong Kong',lat:22.31,lon:113.92,d:0.9,k:'Asya'},
+ {id:'PVG',n:'Şanghay',lat:31.14,lon:121.81,d:0.9,k:'Asya'},
+ {id:'MNL',n:'Manila',lat:14.51,lon:121.02,d:0.75,k:'Asya'},
+ {id:'KIX',n:'Osaka',lat:34.43,lon:135.24,d:0.8,k:'Asya'},
+ {id:'CMN',n:'Kazablanka',lat:33.37,lon:-7.59,d:0.75,k:'Afrika'},
+ {id:'TUN',n:'Tunus',lat:36.85,lon:10.23,d:0.65,k:'Afrika'},
+ {id:'ALG',n:'Cezayir',lat:36.69,lon:3.22,d:0.7,k:'Afrika'},
+ {id:'ADD',n:'Addis Ababa',lat:8.98,lon:38.8,d:0.7,k:'Afrika'},
+ {id:'MGQ',n:'Mogadişu',lat:2.01,lon:45.3,d:0.55,k:'Afrika'},
+ {id:'DAR',n:'Darüsselam',lat:-6.88,lon:39.2,d:0.6,k:'Afrika'},
+ {id:'DSS',n:'Dakar',lat:14.67,lon:-17.07,d:0.6,k:'Afrika'},
+ {id:'ACC',n:'Akra',lat:5.61,lon:-0.17,d:0.6,k:'Afrika'},
+ {id:'CPT',n:'Cape Town',lat:-33.97,lon:18.6,d:0.7,k:'Afrika'},
+ {id:'ORD',n:'Chicago',lat:41.98,lon:-87.9,d:0.9,k:'Kuzey Amerika'},
+ {id:'IAD',n:'Washington',lat:38.95,lon:-77.46,d:0.85,k:'Kuzey Amerika'},
+ {id:'MIA',n:'Miami',lat:25.79,lon:-80.29,d:0.85,k:'Kuzey Amerika'},
+ {id:'SFO',n:'San Francisco',lat:37.62,lon:-122.38,d:0.85,k:'Kuzey Amerika'},
+ {id:'IAH',n:'Houston',lat:29.99,lon:-95.34,d:0.75,k:'Kuzey Amerika'},
+ {id:'YUL',n:'Montreal',lat:45.47,lon:-73.74,d:0.7,k:'Kuzey Amerika'},
+ {id:'MEX',n:'Meksiko',lat:19.44,lon:-99.07,d:0.8,k:'Kuzey Amerika'},
+ {id:'PTY',n:'Panama',lat:9.07,lon:-79.38,d:0.6,k:'Kuzey Amerika'},
+ {id:'BOG',n:'Bogota',lat:4.7,lon:-74.15,d:0.7,k:'Güney Amerika'},
+ {id:'EZE',n:'Buenos Aires',lat:-34.82,lon:-58.54,d:0.75,k:'Güney Amerika'},
+ {id:'MEL',n:'Melbourne',lat:-37.67,lon:144.84,d:0.75,k:'Okyanusya'},
+ {id:'AKL',n:'Auckland',lat:-37.01,lon:174.79,d:0.65,k:'Okyanusya'}
 ];
 const CM={};CITIES.forEach(c=>CM[c.id]=c);
-const COLD=['ERZ','VAN','TZX','ASR','KYA','SZF','MLX','DIY','ANK','SVO','BER','TBS','YYZ','PEK','ICN'];
-const EUROPE=['LHR','CDG','FRA','AMS','BER','FCO','MAD','SVO'];
+const COLD=['ERZ','VAN','TZX','ASR','KYA','SZF','MLX','DIY','ANK','SVO','BER','TBS','YYZ','PEK','ICN','KSY','AJI','MSR','ERC','VAS','IGD','BGG','KFS','NAV','AOE','TJK','NQZ','ALA','YUL','ORD','ARN','OSL','HAM','WAW'];
+const EUROPE=['LHR','CDG','FRA','AMS','BER','FCO','MAD','SVO','VIE','ZRH','MUC','DUS','HAM','STR','CGN','BRU','BCN','MXP','ATH','CPH','ARN','OSL','DUB','LIS','WAW','PRG','BUD','OTP','SOF','BEG','SJJ','SKP'];
 const REGIONS={
  kafkas:{n:'Kafkasya',c:['TBS','GYD']},
- ortadogu:{n:'Orta Doğu',c:['EBL','IKA']},
- korfez:{n:'Körfez',c:['DXB','DOH','RUH','JED']},
+ ortadogu:{n:'Orta Doğu',c:['EBL','IKA','BGW','BEY','AMM']},
+ korfez:{n:'Körfez',c:['DXB','DOH','RUH','JED','MED','AUH','KWI','BAH','MCT']},
  dogueu:{n:'Doğu Avrupa',c:['SVO']},
- kafrika:{n:'Kuzey Afrika',c:['CAI']},
- bafrika:{n:'Batı Afrika',c:['LOS']},
- dafrika:{n:'Doğu Afrika',c:['NBO']},
- gasya:{n:'Güney Asya',c:['DEL']},
- dasya:{n:'Doğu Asya',c:['PEK','ICN']}
+ kafrika:{n:'Kuzey Afrika',c:['CAI','TUN','ALG']},
+ bafrika:{n:'Batı Afrika',c:['LOS','ACC','DSS']},
+ dafrika:{n:'Doğu Afrika',c:['NBO','ADD','MGQ','DAR']},
+ oasya:{n:'Orta Asya',c:['TAS','ALA','NQZ','ASB','FRU']},
+ gasya:{n:'Güney Asya',c:['DEL','ISB','KHI','BOM','DAC']},
+ dasya:{n:'Doğu Asya',c:['PEK','ICN','PVG','HKG']}
 };
 const REG={};for(const k in REGIONS)REGIONS[k].c.forEach(c=>REG[c]=k);
 const TYPES={
@@ -675,7 +779,7 @@ function drawStatic(){
     return `<circle class="czone" cx="${cxm}" cy="${cym}" r="${rad}"/><text class="cname x" x="${cxm}" y="${cym-rad-4*u}" font-size="${11*u}" text-anchor="middle" font-weight="600">KAPALI · ${R.n}</text>`}).join('');
   $('rivalG').innerHTML=S.rivals.flatMap(rv=>rv.routes.map(rr=>`<path class="rv" stroke="${rv.col}" d="${gcPath(rr.a,rr.b)}"/>`)).join('');
   $('routesG').innerHTML=S.routes.map(r=>`<path class="rt ${intl(r.a,r.b)?'i':''} ${isClosed(r.a)||isClosed(r.b)?'x':''}" d="${gcPath(r.a,r.b)}"/>`).join('');
-  $('citiesG').innerHTML=CITIES.map(c=>{const b=S.bases.includes(c.id),x=isClosed(c.id),show=b||x||sv.has(c.id)||selCity===c.id||many||(vb.w<520&&!c.tr);
+  $('citiesG').innerHTML=CITIES.map(c=>{const b=S.bases.includes(c.id),x=isClosed(c.id),show=b||x||sv.has(c.id)||selCity===c.id||vb.w<38||(c.d>=.75&&(c.tr?many:vb.w<300))||(!c.tr&&vb.w<120);
     const r=(b?4:3)*u,fs=(b?12:11)*u;
     return `${b?`<circle class="cring" cx="${c.x}" cy="${c.y}" r="${7*u}" stroke-width="${1.2*u}"/>`:''}${selCity===c.id?`<circle class="sel-c" cx="${c.x}" cy="${c.y}" r="${10*u}" stroke-width="${1.2*u}"/>`:''}<circle class="${b?'cbase':'cdot'+(c.tr?'':' i')}" cx="${c.x}" cy="${c.y}" r="${r}"/>${x?`<path class="cx" stroke-width="${1.6*u}" d="M${c.x-5*u} ${c.y-5*u}L${c.x+5*u} ${c.y+5*u}M${c.x+5*u} ${c.y-5*u}L${c.x-5*u} ${c.y+5*u}"/>`:''}${show?`<text class="cname ${b?'b':''} ${x?'x':''}" x="${c.x+6*u}" y="${c.y+4*u}" font-size="${fs}">${c.n}</text>`:''}<circle class="hit" data-act="city" data-city="${c.id}" cx="${c.x}" cy="${c.y}" r="${14*u}"/>`}).join('');
 }
@@ -727,7 +831,8 @@ function status(p){
 const condCol=c=>c>=70?'var(--good)':c>=40?'var(--warn)':'var(--bad)';
 const routeName=r=>`${CM[r.a].n} ⇄ ${CM[r.b].n}`;
 const exists=(a,b)=>S.routes.some(r=>sameRoute(r,a,b));
-const cityOpts=(sel,except,mark,nob)=>['Türkiye','Dünya'].map((g,gi)=>`<optgroup label="${g}">${CITIES.filter(c=>(gi?!c.tr:c.tr)&&c.id!==except&&!(nob&&S.bases.includes(c.id))).sort((a,b)=>a.n.localeCompare(b.n,'tr')).map(c=>{const ex=mark&&exists(except,c.id),x=isClosed(c.id);return `<option value="${c.id}" ${c.id===sel?'selected':''} ${ex||x?'disabled':''}>${c.n}${ex?' · açık':''}${x?' · kapalı':''}</option>`}).join('')}</optgroup>`).join('');
+const GROUPS=['Türkiye','Avrupa','Asya','Afrika','Kuzey Amerika','Güney Amerika','Okyanusya'];
+const cityOpts=(sel,except,mark,nob)=>GROUPS.map((g,gi)=>`<optgroup label="${g}">${CITIES.filter(c=>(gi?!c.tr&&c.k===g:c.tr)&&c.id!==except&&!(nob&&S.bases.includes(c.id))).sort((a,b)=>a.n.localeCompare(b.n,'tr')).map(c=>{const ex=mark&&exists(except,c.id),x=isClosed(c.id);return `<option value="${c.id}" ${c.id===sel?'selected':''} ${ex||x?'disabled':''}>${c.n}${ex?' · açık':''}${x?' · kapalı':''}</option>`}).join('')}</optgroup>`).join('');
 function shareBar(r){const rs=rivalsOn(r.a,r.b);if(!rs.length)return `<div class="st"><span class="tag ok">Rakipsiz hat</span></div>`;
   const p=pScore(r),tot=p+rs.reduce((s,x)=>s+rScore(x.rv,x.rr),0);
   return `<div class="share"><i style="width:${p/tot*100}%;background:${S.col}"></i>${rs.map(x=>`<i style="width:${rScore(x.rv,x.rr)/tot*100}%;background:${x.rv.col}"></i>`).join('')}</div><div class="st">Pazar payın <b style="color:var(--ink)">%${Math.round(p/tot*100)}</b> · ${rs.map(x=>`<span style="color:${x.rv.col}">${esc(x.rv.n)}${x.rr.war>S.t?' (fiyat savaşı)':''}</span>`).join(', ')}</div>`}
