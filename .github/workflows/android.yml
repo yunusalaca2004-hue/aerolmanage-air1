@@ -16,6 +16,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: "Gizli bilgi kontrolu anahtar=${{ secrets.KEYSTORE_BASE64 != '' }} sifre=${{ secrets.KEYSTORE_PASSWORD != '' }} alias=${{ secrets.KEY_ALIAS != '' }} keysifre=${{ secrets.KEY_PASSWORD != '' }}"
+        run: echo kontrol
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
