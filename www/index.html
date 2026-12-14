@@ -65,7 +65,14 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + 
 .rt.i{stroke-dasharray:5 3}
 .rt.x{stroke:var(--bad);opacity:.8}
 .rv{fill:none;stroke-width:.8;opacity:.28;vector-effect:non-scaling-stroke}
-.cdot{fill:#c8d6f2}.cdot.i{fill:#8fb3ff}
+.cdot{fill:#c8d6f2}.cdot.i{fill:#8fb3ff}.cdot.dim{opacity:.4}
+#mapctl button[aria-pressed=true]{background:var(--acc);color:#04231f;border-color:var(--acc)}
+details.more{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 12px}
+details.more>summary{cursor:pointer;list-style:none;min-height:48px;display:flex;align-items:center;justify-content:space-between;font-family:"Exo 2";font-weight:600;color:var(--mute)}
+details.more>summary::after{content:'▾';font-size:18px}
+details.more[open]>summary::after{content:'▴'}
+details.more[open]{padding-bottom:12px}
+details.more .card{background:#0f2350}
 .cbase{fill:var(--warn)}
 .cring{fill:none;stroke:var(--warn)}
 .cx{stroke:var(--bad);fill:none}
@@ -110,6 +117,7 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + 
     <button data-act="zout" aria-label="Uzaklaştır">−</button>
     <button data-act="vtr">TR</button>
     <button data-act="vworld">Dünya</button>
+    <button data-act="rivals" id="rvbtn" aria-pressed="false">Rakip</button>
   </div>
   <div id="cityCard" hidden></div>
 </div>
@@ -883,11 +891,11 @@ function drawStatic(){
   const u=upx(),sv=new Set(served()),many=vb.w<110;
   $('zonesG').innerHTML=Object.keys(S.closed).filter(closedReg).map(k=>{const R=REGIONS[k],cs=R.c.map(c=>CM[c]),cxm=cs.reduce((s,c)=>s+c.x,0)/cs.length,cym=cs.reduce((s,c)=>s+c.y,0)/cs.length,rad=Math.max(22*u,...cs.map(c=>Math.hypot(c.x-cxm,c.y-cym)+16*u));
     return `<circle class="czone" cx="${cxm}" cy="${cym}" r="${rad}"/><text class="cname x" x="${cxm}" y="${cym-rad-4*u}" font-size="${11*u}" text-anchor="middle" font-weight="600">KAPALI · ${R.n}</text>`}).join('');
-  $('rivalG').innerHTML=S.rivals.flatMap(rv=>rv.routes.map(rr=>`<path class="rv" stroke="${rv.col}" d="${gcPath(rr.a,rr.b)}"/>`)).join('');
+  $('rivalG').innerHTML=!M.showRivals?'':S.rivals.flatMap(rv=>rv.routes.map(rr=>`<path class="rv" stroke="${rv.col}" d="${gcPath(rr.a,rr.b)}"/>`)).join('');
   $('routesG').innerHTML=S.routes.map(r=>`<path class="rt ${intl(r.a,r.b)?'i':''} ${isClosed(r.a)||isClosed(r.b)?'x':''}" d="${gcPath(r.a,r.b)}"/>`).join('');
   $('citiesG').innerHTML=CITIES.map(c=>{const b=S.bases.includes(c.id),x=isClosed(c.id),show=b||x||sv.has(c.id)||selCity===c.id||vb.w<38||(c.d>=.75&&(c.tr?many:vb.w<300))||(!c.tr&&vb.w<120);
-    const r=(b?4:3)*u,fs=(b?12:11)*u;
-    return `${b?`<circle class="cring" cx="${c.x}" cy="${c.y}" r="${7*u}" stroke-width="${1.2*u}"/>`:''}${selCity===c.id?`<circle class="sel-c" cx="${c.x}" cy="${c.y}" r="${10*u}" stroke-width="${1.2*u}"/>`:''}<circle class="${b?'cbase':'cdot'+(c.tr?'':' i')}" cx="${c.x}" cy="${c.y}" r="${r}"/>${x?`<path class="cx" stroke-width="${1.6*u}" d="M${c.x-5*u} ${c.y-5*u}L${c.x+5*u} ${c.y+5*u}M${c.x+5*u} ${c.y-5*u}L${c.x-5*u} ${c.y+5*u}"/>`:''}${show?`<text class="cname ${b?'b':''} ${x?'x':''}" x="${c.x+6*u}" y="${c.y+4*u}" font-size="${fs}">${c.n}</text>`:''}<circle class="hit" data-act="city" data-city="${c.id}" cx="${c.x}" cy="${c.y}" r="${14*u}"/>`}).join('');
+    const act=b||sv.has(c.id)||selCity===c.id,r=(b?4:act?3:1.8)*u,fs=(b?12:11)*u;
+    return `${b?`<circle class="cring" cx="${c.x}" cy="${c.y}" r="${7*u}" stroke-width="${1.2*u}"/>`:''}${selCity===c.id?`<circle class="sel-c" cx="${c.x}" cy="${c.y}" r="${10*u}" stroke-width="${1.2*u}"/>`:''}<circle class="${b?'cbase':'cdot'+(c.tr?'':' i')+(act?'':' dim')}" cx="${c.x}" cy="${c.y}" r="${r}"/>${x?`<path class="cx" stroke-width="${1.6*u}" d="M${c.x-5*u} ${c.y-5*u}L${c.x+5*u} ${c.y+5*u}M${c.x+5*u} ${c.y-5*u}L${c.x-5*u} ${c.y+5*u}"/>`:''}${show?`<text class="cname ${b?'b':''} ${x?'x':''}" x="${c.x+6*u}" y="${c.y+4*u}" font-size="${fs}">${c.n}</text>`:''}<circle class="hit" data-act="city" data-city="${c.id}" cx="${c.x}" cy="${c.y}" r="${14*u}"/>`}).join('');
 }
 const PLANE='M3 0L1 -.55L-.6 -2.8L-1.4 -2.8L-.6 -.55L-2.2 -.45L-2.9 -1.3L-3.4 -1.3L-3 0L-3.4 1.3L-2.9 1.3L-2.2 .45L-.6 .55L-1.4 2.8L-.6 2.8L1 .55Z';
 const plEls={};const rvEls=[];
@@ -903,7 +911,7 @@ function drawPlanes(){
     const sp=!(p.leg.ferry||p.leg.divert||p.leg.charter);el.style.fill=p.leg.ferry||p.leg.divert?'#9db1d6':p.leg.charter?'#ffc845':livFill();el.style.stroke=sp?livStroke():'#081329';el.style.strokeWidth=sp&&M.livery!=='std'?'.5':'.25';
   }
   for(const id in plEls)if(!S.planes.some(p=>p.id==id)){plEls[id].remove();delete plEls[id]}
-  const rg=$('rplanesG'),list=S.rivals.flatMap(rv=>rv.routes.filter(rr=>!isClosed(rr.a)&&!isClosed(rr.b)).map(rr=>[rv,rr])).slice(0,60);let i=0;
+  const rg=$('rplanesG'),list=!M.showRivals?[]:S.rivals.flatMap(rv=>rv.routes.filter(rr=>!isClosed(rr.a)&&!isClosed(rr.b)).map(rr=>[rv,rr])).slice(0,60);let i=0;
   for(const[rv,rr]of list){let el=rvEls[i];if(!el){el=document.createElementNS(SVGNS,'path');el.setAttribute('d',PLANE);el.setAttribute('class','pl');el.style.opacity='.75';rg.appendChild(el);rvEls[i]=el}
     const d=dist(rr.a,rr.b),dur=d/800*60+90,ph=((S.t+(rr.a.charCodeAt(0)*37+rr.b.charCodeAt(1)*53))/dur)%2;el.style.fill=rv.col;el.style.display='';
     placePlane(el,CM[ph<1?rr.a:rr.b],CM[ph<1?rr.b:rr.a],ph<1?ph:ph-1,sc*.75);i++}
@@ -997,6 +1005,7 @@ function renderPanel(){
     h+=`<div class="sec">Havayolu sıralaması <span>taşınan yolcuya göre</span></div><div class="card"><div class="lb">${rk.map((x,i)=>`<div class="${x.id==='ME'?'me':''}"><b>${i+1}</b><span class="dot" style="background:${x.col}"></span><span>${esc(x.n)}<br><small class="mut">${x.routes} hat</small></span><b>${bigNum(x.pax)}</b></div>`).join('')}</div></div>`;
     const ct=S.routes.filter(r=>rivalsOn(r.a,r.b).length);
     h+=`<div class="sec">Rekabetteki hatların <span>${ct.length}</span></div><div class="card">${ct.length?ct.map(r=>`<b>${routeName(r)}</b>${shareBar(r)}`).join(''):'<span class="mut">Şu an hiçbir hattında rakip yok. Ama rakipler kârlı hatlarını izliyor.</span>'}<p class="mut" style="font-size:13px;margin:6px 0 0">Pazar payını artırmak için hatta daha çok uçak koy, fiyatı düşür, kampanya yap, itibarını yükselt. Payı %22’nin altına düşen rakip birkaç gün içinde hattan çekilir.</p></div>`;
+    h+=`<details class="more"><summary>Rakipler, yakıt, haberler, krizler</summary>`;
     h+=`<div class="sec">Rakipler</div>`+S.rivals.map(rv=>{const vs=rv.routes.filter(rr=>S.routes.some(r=>sameRoute(r,rr.a,rr.b))).length,st=Math.max(1,Math.min(5,Math.round(rv.q/20)));return `<div class="card"><div class="row"><h2 style="color:${rv.col}">${esc(rv.n)}</h2><span class="tag">${PRICE[rv.price].n} fiyat</span></div><div class="spec">Merkez ${CM[rv.hub].n} · ${rv.routes.length} hat · kalite <span class="stars">${'★'.repeat(st)}${'☆'.repeat(5-st)}</span>${vs?` · <span class="r">seninle ${vs} hatta yarışıyor</span>`:''}</div></div>`}).join('');
     const fh=S.fuelHist,fm=Math.max(...fh);
     h+=`<div class="sec">Yakıt fiyatı <span>1,00 = normal</span></div><div class="card"><div class="row"><span class="price" style="color:${S.fuel>1.1?'var(--bad)':S.fuel<.9?'var(--good)':'var(--ink)'}">${fx2(S.fuel)}</span><span class="mut">${S.hedge>S.t?`Hedging aktif (${fx2(S.hedgeRate)}) · ${hrs(S.hedge-S.t)}`:'Hedging yok'}</span></div>
@@ -1004,6 +1013,7 @@ function renderPanel(){
     h+=`<div class="sec">Son haberler</div><div class="card">${S.news.length?S.news.map(n=>`<div style="margin-bottom:8px"><b>${n.t}</b><div class="st" style="margin:0">Gün ${n.d} · ${n.e}</div></div>`).join(''):'<span class="mut">Henüz haber yok.</span>'}</div>`;
     const cl=Object.keys(S.closed).filter(closedReg);
     h+=`<div class="sec">Kriz haritası</div><div class="card">${S.tension?`<div class="row" style="margin-bottom:6px"><b class="y">Gerilim: ${REGIONS[S.tension.k].n}</b><span class="mut">hava sahası kapanabilir</span></div>`:''}${cl.length?cl.map(k=>`<div class="row" style="margin-bottom:6px"><b class="r">${REGIONS[k].n}</b><span class="mut">${REGIONS[k].c.map(c=>CM[c].n).join(', ')} · ${hrs(S.closed[k]-S.t)} kaldı</span></div>`).join(''):(S.tension?'':'<span class="mut">Şu an kapalı hava sahası yok.</span>')}</div>`;
+    h+=`</details>`;
   }
   if(tab==='company'){
     h+=`<div class="seg" style="margin-top:4px">${[['units','Birimler'],['brand','Marka'],['bank','Banka'],['report','Rapor'],['holding','Holding']].map(([k,n])=>`<button data-act="sub" data-s="${k}" aria-pressed="${sub===k}">${n}</button>`).join('')}</div>`;
@@ -1231,6 +1241,7 @@ document.addEventListener('click',ev=>{
   else if(a==='zout')zoomAt(1.6);
   else if(a==='vtr')setView(TRV.cx,TRV.cy,TRV.w);
   else if(a==='vworld')setView(WORLD.cx,WORLD.cy,WORLD.w);
+  else if(a==='rivals'){M.showRivals=!M.showRivals;b.setAttribute('aria-pressed',!!M.showRivals);drawStatic();if(!M.showRivals)rvEls.forEach(e=>e.style.display='none');toast(M.showRivals?'Rakip hatları haritada gösteriliyor':'Rakip hatları gizlendi');save()}
   else if(a==='buy'){const T=TYPES[b.dataset.type],pr=ppx(T);if(S.cash<pr)return;S.cash-=pr;const p=addPlane(b.dataset.type,100);track('buy');snd('buy');confetti();feed(`<span class="g">Yeni uçak:</span> ${p.code} ${T.n}`);toast(`${p.code} filoya katıldı! Filo’dan bir hatta ata.`);renderPanel();save()}
   else if(a==='buyused'){const o=S.market.find(x=>x.id===b.dataset.id);if(!o||S.cash<o.price)return;S.cash-=o.price;S.market=S.market.filter(x=>x!==o);const p=addPlane(o.type,o.cond);track('buy');snd('buy');feed(`<span class="g">İkinci el uçak:</span> ${p.code} ${TYPES[o.type].n} · kondisyon %${o.cond}`);toast(`${p.code} filoya katıldı!`);renderPanel();save()}
   else if(a==='sell'){const p=S.planes.find(x=>x.id===+b.dataset.plane);if(!p||S.planes.length<2||p.state==='fly')return;const v=sellValue(p);S.cash+=v;S.planes=S.planes.filter(x=>x!==p);feed(`${p.code} satıldı <span class="g">+${money(v)}</span>`);renderPanel();save()}
@@ -1277,6 +1288,7 @@ setInterval(()=>{renderTop();updateDynamic()},400);
 setInterval(save,5000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();notifSchedule()}else notifCancel()});
 if(!S.market.length)refreshMarket();
+$('rvbtn').setAttribute('aria-pressed',!!M.showRivals);
 ensureDaily();ensureSeason();if(S.started)notifSetup();notifCancel();
 setView(TRV.cx,TRV.cy,TRV.w);renderTop();setTab(S.started?'fleet':'routes');
 feed(S.started?'Tekrar hoş geldin! Rakipler ve krizler artık oyunda.':'Diyarbakır üssü hazır.');
