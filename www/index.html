@@ -578,7 +578,27 @@ function land(p){
 function wear(p,d){
   p.cond=Math.max(0,p.cond-(.5+d/5000));
   const ch=(p.cond<25?.12:p.cond<40?.05:.004)*(1-.15*plvl(p));
-  if(Math.random()<ch)aog(p);
+  if(Math.random()<ch){aog(p);return}
+  checkMx(p);
+}
+const MXMODE={ask:'Sor',auto:'Otomatik',off:'Kapalı'};
+function startMx(p,silent){const c=mxCost(p);if(S.cash<c){p.mxPending=false;toast(`${p.code} bakımı için kasada yeterli para yok (${money(c)})`,'bad');return false}
+  spend(c);p.state='ground';p.timer=mxTime(p);p.mx=true;p.cond=100;p.mxPending=false;p.mxSnooze=0;track('mx');snd('tap');
+  feed(`<span class="g">Bakım:</span> ${p.code} bakıma girdi · ${money(-c)} · ${hrs(p.timer)}`);if(!silent)toast(`${p.code} bakıma girdi (${hrs(p.timer)})`);if(tab==='fleet')renderPanel();return true}
+function checkMx(p){
+  if(p.state!=='turn')return;
+  if(p.mxPending){startMx(p);return}
+  const mode=S.mxMode||'ask',lim=S.mxAt||45;if(mode==='off'||p.cond>=lim)return;
+  if(p.mxSnooze&&p.cond>p.mxSnooze)return;
+  if(mode==='auto'){startMx(p,true);return}
+  const c=mxCost(p),risk=p.cond<25?'yüksek':p.cond<40?'orta':'düşük';
+  openModal(`<div class="kicker">Bakım zamanı · Oyun durdu</div><h2>${p.code} bakım istiyor</h2><p>${TYPES[p.type].n} şu an ${CM[p.at].n}’da. Kondisyonu <b style="color:${condCol(p.cond)}">%${Math.round(p.cond)}</b>, arıza (AOG) riski <b>${risk}</b>.</p>
+    <div class="kpi"><div><small>Bakım ücreti</small><b>${money(c)}</b></div><div><small>Süre</small><b>${hrs(mxTime(p))}</b></div><div><small>Sonra</small><b class="g">%100</b></div></div>`+
+    optBtn(0,'Bakıma al',`−${money(c)} · Uçak ${hrs(mxTime(p))} yerde kalır${S.cash<c?' · Yetersiz kasa':''}`,S.cash<c)+
+    optBtn(1,'Hep otomatik yap','Bundan sonra kondisyonu %'+lim+' altına düşen uçaklar sormadan bakıma girer',S.cash<c,1)+
+    optBtn(2,'Sonra hatırlat','Kondisyon 10 puan daha düşünce tekrar sorulur',false,1)+
+    `<div class="fact"><b>Biliyor muydun?</b> Havayolları uçakları belirli uçuş saati ve iniş sayısına göre planlı bakıma (A, B, C, D kontrolleri) alır. Planlı bakım, beklenmedik arızadan çok daha ucuzdur.</div>`,
+    [()=>startMx(p),()=>{S.mxMode='auto';startMx(p);toast('Otomatik bakım açıldı. Filo sekmesinden değiştirebilirsin.')},()=>{p.mxSnooze=Math.max(0,p.cond-10)}]);
 }
 function aog(p){
   const T=TYPES[p.type],big=Math.round((15000+T.seats*120)/1000)*1000,small=Math.round(big*.35/1000)*1000;
@@ -597,6 +617,7 @@ function step(dm){
   for(const p of S.planes){
     if(p.state==='ground'){p.timer-=dm;if(p.timer<=0){p.state='turn';p.timer=0;if(p.mx){p.mx=false;feed(`${p.code} bakımdan çıktı, kondisyon %100`)}}continue}
     if(p.state==='turn'){
+      if(p.mxPending&&p.state==='turn'){startMx(p);continue}
       if(p.timer>0){p.timer-=dm;continue}
       if((S.delay[p.at]||0)>S.t)continue;
       if(p.charter){const c=p.charter;p.charter=null;if(isClosed(c.to)){feed(`<span class="r">Charter iptal:</span> ${CM[c.to].n} hava sahası kapalı`);continue}depart(p,c.to,{charter:c.pay});continue}
@@ -905,7 +926,7 @@ function showCity(id){
 let tab='fleet',sub='units',rsub='daily',ffilter='all',fFrom='DIY',fTo='IST',fBase=null;
 function status(p){
   const at=CM[p.at].n;
-  if(p.state==='fly'&&p.leg)return `<span class="g">${p.leg.charter?'Charter':'Uçuyor'}</span> · ${CM[p.leg.from].n} → ${CM[p.leg.to].n} · %${Math.round(Math.min(1,p.prog)*100)}${p.leg.ferry?' · boş konumlanma':''}${p.leg.divert?' · geri dönüyor':''}`;
+  if(p.state==='fly'&&p.leg)return `${p.mxPending?'<span class="y">Bakım bekliyor</span> · ':''}<span class="g">${p.leg.charter?'Charter':'Uçuyor'}</span> · ${CM[p.leg.from].n} → ${CM[p.leg.to].n} · %${Math.round(Math.min(1,p.prog)*100)}${p.leg.ferry?' · boş konumlanma':''}${p.leg.divert?' · geri dönüyor':''}`;
   if(p.state==='ground')return `<span class="y">${p.mx?'Bakımda':'Yerde tutuluyor'}</span> · ${at} · ${hrs(p.timer)}`;
   if(p.charter)return `<span class="y">Charter’a hazırlanıyor</span> · ${at} → ${CM[p.charter.to].n}`;
   if(!p.route)return `<span class="y">Boşta</span> · ${at} · bir hatta ata`;
@@ -929,15 +950,17 @@ function renderPanel(){
     const idle=S.planes.filter(p=>!p.route&&!p.charter),need=S.planes.filter(p=>p.cond<50&&p.state!=='ground'),fly=S.planes.filter(p=>p.state==='fly');
     h+=`<div class="sec">Filon <span>${S.planes.length} uçak · değer ${money(fleetValue())}</span></div>
     <div class="card"><div class="kpi"><div><small>Havada</small><b>${fly.length}</b></div><div><small>Boşta</small><b class="${idle.length?'y':''}">${idle.length}</b></div><div><small>Bakım gerekli</small><b class="${need.length?'r':''}">${need.length}</b></div></div>
-    <div class="seg">${[['all','Hepsi'],['idle','Boşta'],['mx','Bakım']].map(([k,n])=>`<button data-act="ff" data-f="${k}" aria-pressed="${ffilter===k}">${n}</button>`).join('')}</div></div>`;
+    <div class="seg">${[['all','Hepsi'],['idle','Boşta'],['mx','Bakım']].map(([k,n])=>`<button data-act="ff" data-f="${k}" aria-pressed="${ffilter===k}">${n}</button>`).join('')}</div>
+    <div class="st" style="margin:6px 0 0">Bakım, kondisyon %${S.mxAt||45} altına düşünce: ${(S.mxMode||'ask')==='ask'?'inişte sana sorulur':(S.mxMode==='auto'?'sormadan otomatik yapılır':'kendin yaparsın')}</div>
+    <div class="seg" style="margin-bottom:0">${Object.entries(MXMODE).map(([k,n])=>`<button data-act="mxmode" data-m="${k}" aria-pressed="${(S.mxMode||'ask')===k}">${n}</button>`).join('')}</div></div>`;
     const list=S.planes.filter(p=>ffilter==='all'||(ffilter==='idle'?(!p.route&&!p.charter):p.cond<50));
     if(!list.length)h+=`<div class="card empty">${ffilter==='all'?'Hiç uçağın yok.':'Bu filtrede uçak yok.'}<div class="btns"><button data-act="tab" data-tab="shop">Mağazaya git</button></div></div>`;
-    h+=list.map(p=>{const T=TYPES[p.type],lockMx=p.state!=='turn'||p.cond>=97;return `<div class="card"><div class="row"><h2>${p.code}</h2><span class="mut">${T.n}${T.w?' <span class="tag w">Geniş gövde</span>':''}</span></div>
+    h+=list.map(p=>{const T=TYPES[p.type],lockMx=p.state==='ground'||p.cond>=97;return `<div class="card"><div class="row"><h2>${p.code}</h2><span class="mut">${T.n}${T.w?' <span class="tag w">Geniş gövde</span>':''}</span></div>
       <div class="st" id="ps-${p.id}">${status(p)}</div>
       <div class="pilot">Pilot <b>${esc(p.pilot.n)}</b> · ${PRN[plvl(p)]} <span class="stars">${'★'.repeat(plvl(p))}</span></div>
       <div class="row" style="font-size:12px"><span class="mut">Kondisyon</span><span id="pc-${p.id}" style="color:${condCol(p.cond)}">%${Math.round(p.cond)}</span></div><div class="cond"><i id="pcb-${p.id}" style="width:${p.cond}%;background:${condCol(p.cond)}"></i></div>
       <label class="f">Hat<select data-plane="${p.id}"><option value="">Hat yok (boşta)</option>${S.routes.map(r=>{const d=dist(r.a,r.b),no=d>T.rng;return `<option value="${r.id}" ${p.route===r.id?'selected':''} ${no?'disabled':''}>${routeName(r)} · ${nf.format(d)} km${no?' · menzil dışı':''}</option>`}).join('')}</select></label>
-      <div class="btns"><button class="small ${p.cond<50?'':'ghost'}" data-act="mx" data-plane="${p.id}" data-cost="${mxCost(p)}" ${lockMx?'disabled data-lock':''}>Bakım · ${money(mxCost(p))}</button><button class="ghost small" data-act="sell" data-plane="${p.id}" ${S.planes.length<2||p.state==='fly'?'disabled':''}>Sat · ${money(sellValue(p))}</button></div></div>`}).join('');
+      <div class="btns"><button class="small ${p.cond<50?'':'ghost'}" data-act="mx" data-plane="${p.id}" data-cost="${mxCost(p)}" ${lockMx||p.mxPending?'disabled data-lock':''}>${p.mxPending?'İnişte bakıma girecek':p.state==='ground'&&p.mx?'Bakımda':`Bakım · ${money(mxCost(p))}`}</button><button class="ghost small" data-act="sell" data-plane="${p.id}" ${S.planes.length<2||p.state==='fly'?'disabled':''}>Sat · ${money(sellValue(p))}</button></div></div>`}).join('');
   }
   if(tab==='shop'){
     const nxt=LVL[L];
@@ -1178,7 +1201,7 @@ ${nat?`<button data-act="mopt" data-i="7" class="ghost" style="width:100%;margin
 <button data-act="mopt" data-i="2" class="ghost" style="width:100%;margin-bottom:8px">Nasıl oynanır?</button>
 ${S.scn?'':`<button data-act="mopt" data-i="3" class="ghost" style="width:100%;margin-bottom:8px;color:var(--bad);border-color:var(--bad)">Yeniden başla</button>`}
 <button data-act="mopt" data-i="4" style="width:100%">Oyuna dön</button>`,[()=>{M.sound=!M.sound;setTimeout(menu,0)},()=>setTimeout(nameModal,0),()=>setTimeout(help,0),()=>setTimeout(confirmReset,0),()=>{},()=>setTimeout(scenarios,0),()=>setTimeout(shareCard,0),()=>{M.notif=!M.notif;if(M.notif)notifSetup();else notifCancel();setTimeout(menu,0)}])}
-function help(){openModal(`<h2>Nasıl oynanır?</h2><ol class="steps"><li>Hat aç, uçağı hatta ata; uçak gidip gelir ve her inişte kâr ya da zarar yazar.</li><li>Rakiplerin olduğu hatlarda doluluk düşer. Pazar payını Hatlar ve Pazar sekmelerinden izle.</li><li>Kondisyonu %40’ın altına düşen uçak arıza (AOG) riski taşır; Filo’dan bakıma al.</li><li>Çatışma nedeniyle kapanan bölgelere uçuş yapılamaz.</li><li>Charter tekliflerini kabul et; tek seferde büyük para kazandırır.</li><li>Sorunsuz iniş serin büyüdükçe bilet gelirin %10’a kadar artar.</li><li>Ödüller sekmesinde günlük görevler, sezon yolu, pasaport ve başarımlar var.</li><li>Pilotlar uçtukça terfi eder; usta pilotlar daha çok yolcu çeker ve arızayı azaltır.</li><li>Menü’deki senaryolarla özel görevleri dene.</li></ol><button data-act="mopt" data-i="0" style="width:100%">Anladım</button>`,[()=>{}])}
+function help(){openModal(`<h2>Nasıl oynanır?</h2><ol class="steps"><li>Hat aç, uçağı hatta ata; uçak gidip gelir ve her inişte kâr ya da zarar yazar.</li><li>Rakiplerin olduğu hatlarda doluluk düşer. Pazar payını Hatlar ve Pazar sekmelerinden izle.</li><li>Kondisyonu %40’ın altına düşen uçak arıza (AOG) riski taşır. Kondisyon %45’in altına inince oyun sana bakımı sorar; Filo’dan otomatiğe de alabilirsin.</li><li>Çatışma nedeniyle kapanan bölgelere uçuş yapılamaz.</li><li>Charter tekliflerini kabul et; tek seferde büyük para kazandırır.</li><li>Sorunsuz iniş serin büyüdükçe bilet gelirin %10’a kadar artar.</li><li>Ödüller sekmesinde günlük görevler, sezon yolu, pasaport ve başarımlar var.</li><li>Pilotlar uçtukça terfi eder; usta pilotlar daha çok yolcu çeker ve arızayı azaltır.</li><li>Menü’deki senaryolarla özel görevleri dene.</li></ol><button data-act="mopt" data-i="0" style="width:100%">Anladım</button>`,[()=>{}])}
 function confirmReset(){openModal(`<h2>Yeniden başla?</h2><p>Şirketin silinir ve yeni bir şirket kurarsın. Pasaportun, boyaların, holding seviyen ve sezon ilerlemen korunur.</p>`+optBtn(0,'Evet, sıfırla')+optBtn(1,'Vazgeç','',false,1),[()=>setTimeout(resetGame,0),()=>{}])}
 
 /* ================= ACTIONS ================= */
@@ -1211,7 +1234,8 @@ document.addEventListener('click',ev=>{
   else if(a==='buy'){const T=TYPES[b.dataset.type],pr=ppx(T);if(S.cash<pr)return;S.cash-=pr;const p=addPlane(b.dataset.type,100);track('buy');snd('buy');confetti();feed(`<span class="g">Yeni uçak:</span> ${p.code} ${T.n}`);toast(`${p.code} filoya katıldı! Filo’dan bir hatta ata.`);renderPanel();save()}
   else if(a==='buyused'){const o=S.market.find(x=>x.id===b.dataset.id);if(!o||S.cash<o.price)return;S.cash-=o.price;S.market=S.market.filter(x=>x!==o);const p=addPlane(o.type,o.cond);track('buy');snd('buy');feed(`<span class="g">İkinci el uçak:</span> ${p.code} ${TYPES[o.type].n} · kondisyon %${o.cond}`);toast(`${p.code} filoya katıldı!`);renderPanel();save()}
   else if(a==='sell'){const p=S.planes.find(x=>x.id===+b.dataset.plane);if(!p||S.planes.length<2||p.state==='fly')return;const v=sellValue(p);S.cash+=v;S.planes=S.planes.filter(x=>x!==p);feed(`${p.code} satıldı <span class="g">+${money(v)}</span>`);renderPanel();save()}
-  else if(a==='mx'){const p=S.planes.find(x=>x.id===+b.dataset.plane);if(!p||p.state!=='turn')return;const c=mxCost(p);if(S.cash<c)return;spend(c);p.state='ground';p.timer=mxTime(p);p.mx=true;p.cond=100;track('mx');snd('tap');feed(`${p.code} bakıma girdi · ${hrs(p.timer)}`);renderPanel();save()}
+  else if(a==='mx'){const p=S.planes.find(x=>x.id===+b.dataset.plane);if(!p||p.state==='ground')return;if(S.cash<mxCost(p))return;if(p.state==='fly'){p.mxPending=true;snd('tap');toast(`${p.code} inişte bakıma girecek`);renderPanel()}else startMx(p);save()}
+  else if(a==='mxmode'){S.mxMode=b.dataset.m;renderPanel();save()}
   else if(a==='openroute'){
     const fee=slotFee(fFrom,fTo);if(S.cash<fee||fFrom===fTo||exists(fFrom,fTo)||isClosed(fTo))return;
     spend(fee);S.today.cost-=fee;const r={id:'r'+S.rseq++,a:fFrom,b:fTo,price:1,last:0,legs:0,profit:0,mk:0};S.routes.push(r);track('route');
