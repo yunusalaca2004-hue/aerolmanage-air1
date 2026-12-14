@@ -58,13 +58,14 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + 
 
 <style>
 #mapwrap{position:relative;background:var(--sea);border-bottom:1px solid var(--line);height:clamp(250px,44vh,480px);overflow:hidden}
-#map{display:block;width:100%;height:100%;touch-action:none;user-select:none}
+#map{position:relative;display:block;width:100%;height:100%;touch-action:none;user-select:none}
+#mapbase{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #land{fill:var(--land);stroke:#2c5094;stroke-width:.6;fill-rule:evenodd;vector-effect:non-scaling-stroke}
 #borders{fill:none;stroke:#2c5094;stroke-width:.5;opacity:.75;vector-effect:non-scaling-stroke}
 .rt{fill:none;stroke:var(--co);stroke-width:1.4;opacity:.7;vector-effect:non-scaling-stroke}
 .rt.i{stroke-dasharray:5 3}
 .rt.x{stroke:var(--bad);opacity:.8}
-.rv{fill:none;stroke-width:.8;opacity:.28;vector-effect:non-scaling-stroke}
+.rv{fill:none;stroke-width:.7;opacity:.16;stroke-dasharray:2 3;vector-effect:non-scaling-stroke}
 .cdot{fill:#c8d6f2}.cdot.i{fill:#8fb3ff}.cdot.dim{opacity:.4}
 #mapctl button[aria-pressed=true]{background:var(--acc);color:#04231f;border-color:var(--acc)}
 details.more{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 12px}
@@ -101,9 +102,8 @@ details.more .card{background:#0f2350}
 .g{color:var(--good)}.r{color:var(--bad)}.y{color:var(--warn)}
 </style>
 <div id="mapwrap">
+  <svg id="mapbase" aria-hidden="true"><path id="land"></path><path id="borders"></path></svg>
   <svg id="map" role="img" aria-label="Dünya haritası, şehirler, hatlar ve uçaklar">
-    <path id="land"></path>
-    <path id="borders"></path>
     <g id="zonesG"></g>
     <g id="rivalG"></g>
     <g id="routesG"></g>
@@ -870,7 +870,7 @@ const svg=$('map');
 const TRV={cx:598,cy:382,w:66},WORLD={cx:500,cy:390,w:1000};
 let vb={x:0,y:0,w:66,h:40};
 function setView(cx,cy,w){const r=svg.clientHeight/Math.max(1,svg.clientWidth)||.6;w=Math.max(14,Math.min(1100,w));const h=w*r;
-  cx=Math.max(0,Math.min(W,cx));cy=Math.max(60,Math.min(720,cy));vb={x:cx-w/2,y:cy-h/2,w,h};svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);drawStatic()}
+  cx=Math.max(0,Math.min(W,cx));cy=Math.max(60,Math.min(720,cy));vb={x:cx-w/2,y:cy-h/2,w,h};const v=`${vb.x} ${vb.y} ${vb.w} ${vb.h}`;svg.setAttribute('viewBox',v);$('mapbase').setAttribute('viewBox',v);drawStatic()}
 const upx=()=>vb.w/Math.max(1,svg.clientWidth);
 function toSvg(cx,cy){const r=svg.getBoundingClientRect();return[vb.x+(cx-r.left)/r.width*vb.w,vb.y+(cy-r.top)/r.height*vb.h]}
 function zoomAt(f,px,py){const[sx,sy]=px===undefined?[vb.x+vb.w/2,vb.y+vb.h/2]:toSvg(px,py);const nw=Math.max(14,Math.min(1100,vb.w*f)),k=nw/vb.w;setView(sx-(sx-vb.x)*k+nw/2,sy-(sy-vb.y)*k+vb.h*k/2,nw)}
@@ -887,11 +887,13 @@ new ResizeObserver(()=>setView(vb.x+vb.w/2,vb.y+vb.h/2,vb.w)).observe(svg);
 
 /* ================= MAP DRAW ================= */
 let selCity=null;
-function drawStatic(){
+let stPend=false;
+function drawStatic(){if(stPend)return;stPend=true;requestAnimationFrame(()=>{stPend=false;drawStaticNow()})}
+function drawStaticNow(){
   const u=upx(),sv=new Set(served()),many=vb.w<110;
   $('zonesG').innerHTML=Object.keys(S.closed).filter(closedReg).map(k=>{const R=REGIONS[k],cs=R.c.map(c=>CM[c]),cxm=cs.reduce((s,c)=>s+c.x,0)/cs.length,cym=cs.reduce((s,c)=>s+c.y,0)/cs.length,rad=Math.max(22*u,...cs.map(c=>Math.hypot(c.x-cxm,c.y-cym)+16*u));
     return `<circle class="czone" cx="${cxm}" cy="${cym}" r="${rad}"/><text class="cname x" x="${cxm}" y="${cym-rad-4*u}" font-size="${11*u}" text-anchor="middle" font-weight="600">KAPALI · ${R.n}</text>`}).join('');
-  $('rivalG').innerHTML=!M.showRivals?'':S.rivals.flatMap(rv=>rv.routes.map(rr=>`<path class="rv" stroke="${rv.col}" d="${gcPath(rr.a,rr.b)}"/>`)).join('');
+  $('rivalG').innerHTML=M.showRivals===false?'':S.rivals.flatMap(rv=>rv.routes.map(rr=>`<path class="rv" stroke="${rv.col}" d="${gcPath(rr.a,rr.b)}"/>`)).join('');
   $('routesG').innerHTML=S.routes.map(r=>`<path class="rt ${intl(r.a,r.b)?'i':''} ${isClosed(r.a)||isClosed(r.b)?'x':''}" d="${gcPath(r.a,r.b)}"/>`).join('');
   $('citiesG').innerHTML=CITIES.map(c=>{const b=S.bases.includes(c.id),x=isClosed(c.id),show=b||x||sv.has(c.id)||selCity===c.id||vb.w<38||(c.d>=.75&&(c.tr?many:vb.w<300))||(!c.tr&&vb.w<120);
     const act=b||sv.has(c.id)||selCity===c.id,r=(b?4:act?3:1.8)*u,fs=(b?12:11)*u;
@@ -911,15 +913,16 @@ function drawPlanes(){
     const sp=!(p.leg.ferry||p.leg.divert||p.leg.charter);el.style.fill=p.leg.ferry||p.leg.divert?'#9db1d6':p.leg.charter?'#ffc845':livFill();el.style.stroke=sp?livStroke():'#081329';el.style.strokeWidth=sp&&M.livery!=='std'?'.5':'.25';
   }
   for(const id in plEls)if(!S.planes.some(p=>p.id==id)){plEls[id].remove();delete plEls[id]}
-  const rg=$('rplanesG'),list=!M.showRivals?[]:S.rivals.flatMap(rv=>rv.routes.filter(rr=>!isClosed(rr.a)&&!isClosed(rr.b)).map(rr=>[rv,rr])).slice(0,60);let i=0;
-  for(const[rv,rr]of list){let el=rvEls[i];if(!el){el=document.createElementNS(SVGNS,'path');el.setAttribute('d',PLANE);el.setAttribute('class','pl');el.style.opacity='.75';rg.appendChild(el);rvEls[i]=el}
+  const rg=$('rplanesG'),list=M.showRivals===false?[]:S.rivals.flatMap(rv=>rv.routes.filter(rr=>!isClosed(rr.a)&&!isClosed(rr.b)).map(rr=>[rv,rr])).slice(0,24);let i=0;
+  for(const[rv,rr]of list){let el=rvEls[i];if(!el){el=document.createElementNS(SVGNS,'path');el.setAttribute('d',PLANE);el.setAttribute('class','pl');el.style.opacity='.45';el.style.stroke='none';rg.appendChild(el);rvEls[i]=el}
     const d=dist(rr.a,rr.b),dur=d/800*60+90,ph=((S.t+(rr.a.charCodeAt(0)*37+rr.b.charCodeAt(1)*53))/dur)%2;el.style.fill=rv.col;el.style.display='';
-    placePlane(el,CM[ph<1?rr.a:rr.b],CM[ph<1?rr.b:rr.a],ph<1?ph:ph-1,sc*.75);i++}
+    placePlane(el,CM[ph<1?rr.a:rr.b],CM[ph<1?rr.b:rr.a],ph<1?ph:ph-1,sc*.5);i++}
   for(;i<rvEls.length;i++)rvEls[i].style.display='none';
-  const now=performance.now();let h='';
+  if(!fxs.length&&!fxOn)return;const now=performance.now();let h='';
   for(let j=fxs.length-1;j>=0;j--){const f=fxs[j],a=(now-f.t0)/1400;if(a>=1){fxs.splice(j,1);continue}h+=`<text class="fxt" x="${f.x}" y="${f.y-(8+a*26)*u}" font-size="${13*u}" text-anchor="middle" fill="${f.col}" opacity="${(1-a*a).toFixed(2)}">${f.text}</text>`}
-  $('fxG').innerHTML=h;
+  $('fxG').innerHTML=h;fxOn=!!fxs.length;
 }
+let fxOn=false;
 function showCity(id){
   selCity=id;drawStatic();const c=CM[id],isB=S.bases.includes(id),x=isClosed(id);
   const rs=S.routes.filter(r=>r.a===id||r.b===id).length,nb=S.bases.filter(b=>b!==id).sort((a,b)=>dist(a,id)-dist(b,id))[0];
@@ -1089,7 +1092,8 @@ function arrive(city){if(M.stamps[city]||!CM[city])return;M.stamps[city]=Math.fl
     openModal(`<div class="kicker">Pasaport</div><h2>${g} tamamlandı!</h2><div class="big">+${money(GREW[g])}</div><p>${g} bölgesindeki ${cs.length} şehrin hepsine uçtun.${g==='Türkiye'?' AerolManage özel uçak boyası da açıldı!':''}</p><button data-act="mopt" data-i="0" style="width:100%">Harika</button>`,[()=>{}])}}
 function pilotXP(p,d){if(!p.pilot)p.pilot=newPilot();const b=plvl(p);p.pilot.xp+=1+Math.floor(d/2000);const a=plvl(p);if(a>b){toast(`${p.pilot.n} artık ${PRN[a]}! (${p.code})`);snd('up');feed(`<span class="g">Terfi:</span> ${esc(p.pilot.n)} · ${PRN[a]}`)}}
 function claimable(){ensureDaily();ensureSeason();const t=M.dt.tasks.some(t=>!t.c&&t.p>=t.n)||(!M.dt.b&&M.dt.tasks.every(t=>t.c));const tr=Array.from({length:seasonTier()},(_,i)=>i+1).some(i=>!M.season.claimed.includes(i));return{daily:t,season:tr}}
-function navDots(){const c=claimable();document.querySelector('nav [data-tab=fleet]').innerHTML='Filo'+(S.planes.some(p=>!p.route&&p.state==='turn'&&!p.charter)?'<i></i>':'');document.querySelector('nav [data-tab=rewards]').innerHTML='Ödüller'+(c.daily||c.season?'<i></i>':'')}
+let navKey='';
+function navDots(){const c=claimable(),f=S.planes.some(p=>!p.route&&p.state==='turn'&&!p.charter),r=c.daily||c.season,k=f+'|'+r;if(k===navKey)return;navKey=k;document.querySelector('nav [data-tab=fleet]').innerHTML='Filo'+(f?'<i></i>':'');document.querySelector('nav [data-tab=rewards]').innerHTML='Ödüller'+(r?'<i></i>':'')}
 function renderRewards(){ensureDaily();ensureSeason();const c=claimable();
   let h=`<div class="seg" style="margin-top:4px">${[['daily','Günlük',c.daily],['season','Sezon',c.season],['passport','Pasaport'],['ach','Başarımlar']].map(([k,n,d])=>`<button data-act="rsub" data-s="${k}" aria-pressed="${rsub===k}">${n}${d?' •':''}</button>`).join('')}</div>`;
   if(rsub==='daily'){const L=level(),D=M.dt;
@@ -1241,7 +1245,7 @@ document.addEventListener('click',ev=>{
   else if(a==='zout')zoomAt(1.6);
   else if(a==='vtr')setView(TRV.cx,TRV.cy,TRV.w);
   else if(a==='vworld')setView(WORLD.cx,WORLD.cy,WORLD.w);
-  else if(a==='rivals'){M.showRivals=!M.showRivals;b.setAttribute('aria-pressed',!!M.showRivals);drawStatic();if(!M.showRivals)rvEls.forEach(e=>e.style.display='none');toast(M.showRivals?'Rakip hatları haritada gösteriliyor':'Rakip hatları gizlendi');save()}
+  else if(a==='rivals'){M.showRivals=M.showRivals===false;b.setAttribute('aria-pressed',M.showRivals);drawStatic();if(!M.showRivals)rvEls.forEach(e=>e.style.display='none');toast(M.showRivals?'Rakip hatları haritada gösteriliyor':'Rakip hatları gizlendi');save()}
   else if(a==='buy'){const T=TYPES[b.dataset.type],pr=ppx(T);if(S.cash<pr)return;S.cash-=pr;const p=addPlane(b.dataset.type,100);track('buy');snd('buy');confetti();feed(`<span class="g">Yeni uçak:</span> ${p.code} ${T.n}`);toast(`${p.code} filoya katıldı! Filo’dan bir hatta ata.`);renderPanel();save()}
   else if(a==='buyused'){const o=S.market.find(x=>x.id===b.dataset.id);if(!o||S.cash<o.price)return;S.cash-=o.price;S.market=S.market.filter(x=>x!==o);const p=addPlane(o.type,o.cond);track('buy');snd('buy');feed(`<span class="g">İkinci el uçak:</span> ${p.code} ${TYPES[o.type].n} · kondisyon %${o.cond}`);toast(`${p.code} filoya katıldı!`);renderPanel();save()}
   else if(a==='sell'){const p=S.planes.find(x=>x.id===+b.dataset.plane);if(!p||S.planes.length<2||p.state==='fly')return;const v=sellValue(p);S.cash+=v;S.planes=S.planes.filter(x=>x!==p);feed(`${p.code} satıldı <span class="g">+${money(v)}</span>`);renderPanel();save()}
@@ -1279,16 +1283,17 @@ document.addEventListener('change',ev=>{
 /* ================= LOOP ================= */
 fetch('world.json').then(r=>r.json()).then(w=>{LAND=w.land;$('land').setAttribute('d',w.land);$('borders').setAttribute('d',w.borders)}).catch(()=>feed('<span class="r">Dünya haritası yüklenemedi; oyun yine de çalışır.</span>'));
 let last=performance.now();
+let lastDraw=0,cashTxt='';
 function frame(now){const dt=Math.min(.25,(now-last)/1000);last=now;
   if(!modalOpen&&S.speed>0&&S.started&&!S.over)step(dt*S.speed*12);
-  drawPlanes();drawConfetti();
-  dispCash+=(S.cash-dispCash)*Math.min(1,dt*6);if(Math.abs(S.cash-dispCash)<1)dispCash=S.cash;$('cash').textContent=money(dispCash);$('cash').classList.toggle('neg',S.cash<0);
+  if(now-lastDraw>32||parts.length){lastDraw=now;drawPlanes()}drawConfetti();
+  dispCash+=(S.cash-dispCash)*Math.min(1,dt*6);if(Math.abs(S.cash-dispCash)<1)dispCash=S.cash;{const ct=money(dispCash);if(ct!==cashTxt){cashTxt=ct;$('cash').textContent=ct;$('cash').classList.toggle('neg',S.cash<0)}}
   requestAnimationFrame(frame)}
 setInterval(()=>{renderTop();updateDynamic()},400);
 setInterval(save,5000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){save();notifSchedule()}else notifCancel()});
 if(!S.market.length)refreshMarket();
-$('rvbtn').setAttribute('aria-pressed',!!M.showRivals);
+$('rvbtn').setAttribute('aria-pressed',M.showRivals!==false);
 ensureDaily();ensureSeason();if(S.started)notifSetup();notifCancel();
 setView(TRV.cx,TRV.cy,TRV.w);renderTop();setTab(S.started?'fleet':'routes');
 feed(S.started?'Tekrar hoş geldin! Rakipler ve krizler artık oyunda.':'Diyarbakır üssü hazır.');
